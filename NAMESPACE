@@ -16,7 +16,6 @@ export(coefseAdPaik)
 export(frailty_sd)
 export(plot_bas_hazard)
 export(plot_frailty_sd)
-export(plot_ll_1D)
 export(plot_post_frailty_est)
 export(plot_post_frailty_var)
 export(plot_survivalAdPaik)
@@ -24,12 +23,16 @@ export(post_frailty_confint)
 export(post_frailty_est)
 export(post_frailty_var)
 export(survivalAdPaik)
-importFrom(graphics,legend)
-importFrom(graphics,lines)
-importFrom(graphics,points)
-importFrom(stats,extractAIC)
-importFrom(stats,logLik)
-importFrom(stats,nobs)
-importFrom(stats,optimize)
-importFrom(stats,runif)
-importFrom(stats,terms)
+importFrom(graphics,
+  legend,
+  lines,
+  points
+)
+importFrom(stats,
+  extractAIC,
+  logLik,
+  nobs,
+  optimize,
+  runif,
+  terms
+)

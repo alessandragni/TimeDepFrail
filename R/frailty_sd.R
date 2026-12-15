@@ -1,46 +1,44 @@
 #-------------------------------------------------------------------------------
 
-#' @title
-#' Frailty Standard Deviation and Variance for the 'Adapted Paik et Al.'s Model'
+#' @title Frailty Distribution Standard Deviation and Variance
 #'
 #' @description
-#' The function computes both the standard deviation and the variance of the time-dependent
-#' frailty of the 'Adapted Paik et al.'s Model'.
+#' Returns the fitted frailty distribution's standard deviation or variance in each interval.
 #'
-#' Recalling the frailty structure \eqn{Z_{jk} = \alpha_j + \epsilon_{jk}} as being composed by a constant group-dependent term
-#' (\eqn{\alpha_j}) and a time and group dependent term (\eqn{\epsilon_{jk}}), the frailty variance (and standard deviation)
-#' can be computed in two different way:
-#' - Considering only the time-dependent spread of the clusters/groups/centre: \eqn{var(Z_{jk}) = \mu_2 * \gamma_k}.
-#' In this case, the flag_full should be FALSE and flag_variance should be TRUE.
+#' @details
+#' With `flag_full = TRUE`, the variance is \eqn{\mu_1\nu+(1-\mu_1)\gamma_k}.
+#' Otherwise, it is the interval-specific variance \eqn{(1-\mu_1)\gamma_k}.
+#' Standard deviations are the square roots of these values.
+#' These quantities describe between-cluster heterogeneity in the fitted model;
+#' they are not posterior uncertainty measures for individual clusters. For those,
+#' use [post_frailty_var()]. See [AdPaikModel()] for the model definition.
 #'
-#' - Considering both the time-dependent and constant spread of the clusters: \eqn{var(Z_{jk}) = \mu_1 * \nu + \mu_2 * \gamma_k}.
-#' The new added term only moves upward the other case and the flag_full should be TRUE and flag_variance should be TRUE.
+#' @param object A fitted `AdPaik` object returned by [AdPaikModel()].
+#' @param flag_full Logical. Include the common component if `TRUE` (the default).
+#' @param flag_variance Logical. Return variances if `TRUE`, or standard deviations
+#' if `FALSE` (the default).
 #'
-#' @param object S3 object of class 'AdPaik' returned by the main model output, that contains all the information for the computation
-#' of the frailty standard deviation.
-#' @param flag_full A boolean flag indicating whether to get the full standard deviation (`TRUE`) or only the time-dependent component (`FALSE`). Default to `TRUE`.
-#' @param flag_variance A boolean flag indicating whether to get the frailty variance (`TRUE`) or the frailty standard deviation (`FALSE`). Default to `FALSE`.
+#' @return A numeric vector of length equal to the number of intervals, in time order.
 #'
-#' @return Numerical vector of length equal to the number of intervals of the time-domain, 
-#' with the value of the frailty standard deviation or variance (either full or only the time-dependent component).
+#' @seealso [plot_frailty_sd()], [post_frailty_var()]
 #'
 #' @export
 #'
 #' @examples
-#' # Consider the 'Academic Dropout dataset'
+#' # A small example: six degree courses and three time intervals, with a
+#' # reduced search budget to keep it fast. The analysis in the paper uses all
+#' # courses, ten intervals, the default n_extrarun and several starts.
 #' data(data_dropout)
-#'
-#' # Define the variables needed for the model execution
+#' data_small <- subset(data_dropout,
+#'                      group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 #' formula <- time_to_event ~ Gender + CFUP + cluster(group)
-#' time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+#' time_axis <- c(1.0, 2.3, 4.3, 6.0)
 #' eps <- 1e-10
 #' categories_range_min <- c(-8, -2, eps, eps, eps)
-#' categories_range_max <- c(-eps, 0, 1 - eps, 1, 10)
-#'
+#' categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 #' \donttest{
-#' # Call the main model
-#' result <- AdPaikModel(formula, data_dropout, time_axis,
-#'                       categories_range_min, categories_range_max)
+#' result <- AdPaikModel(formula, data_small, time_axis,
+#'                       categories_range_min, categories_range_max, n_extrarun = 10)
 #'
 #' frailty_sd(result)
 #' }

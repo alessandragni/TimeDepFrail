@@ -21,7 +21,7 @@ If an individual does not face the event, the time-instant assumes a default val
 \item{betar}{Numerical vector of length R, of estimated regressors.}
 }
 \value{
-S3 object of class 'EventData', composed of six elements. See details.
+S3 object of class 'EventData', composed of five elements. See details.
 }
 \description{
 Function for extracting from the dataset quantities necessary to the evaluation of the posterior
@@ -34,8 +34,6 @@ computed starting from the dataset.
 \item N_ik: matrix of dimension (N, L), containing the number of event in each interval k and group i.
 \item N_i: numerical vector of length L, with the number of event in each group i. It can be computed as: \eqn{N_i = \sum_{k=1}^L N_{ik}}.
 \item e_ijk: matrix of dimension (n_individuals, L) with the evaluation of the temporal integral, for each individual j, group i and interval k.
-\item Y_risk: binary matrix of dimension (n_individuals, L) reporting for each individual, in each interval, his/her risk of facing the event.
-For an individual, the risk is equal to 1 in an interval k if, in that interval, he/she has not faced the event yet; otherwise, it is equal to 0.
 \item cum_hazard_group: matrix of dimension (N, L), where each element in position (i,k) indicates the computed cumulative hazard for all individuals
 belonging to group i and at interval k.
 \item sum_cum_hazard_group: numerical vector of length N, giving the sum of the computed cumulative hazard for all intervals k and for all individuals

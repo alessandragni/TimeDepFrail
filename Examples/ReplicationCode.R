@@ -1,4 +1,7 @@
-devtools::install_github("alessandragni/TimeDepFrail")
+# The paper requires TimeDepFrail >= 0.2.0, available from CRAN:
+# install.packages("TimeDepFrail")
+# or from GitHub:
+# devtools::install_github("alessandragni/TimeDepFrail")
 
 library(TimeDepFrail)
 
@@ -39,7 +42,7 @@ help(package = "TimeDepFrail")
 # ?survivalAdPaik
 # ?plot_survivalAdPaik
 
-##### Section 5.4 #####
+##### Appendix D.1 #####
 # ?AdPaik_1D
 
 #### Section 6: Worked example #####
@@ -58,9 +61,13 @@ categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 
 ##### Section 6.2 #####
 # Main model and summary
+# 37 starts in rounds of 9: about 22 minutes with 9 cores (a single start, about 4 minutes). n_cores sets the rounds and
+# so the result; with fewer physical cores (or on Windows) it only takes longer.
 set.seed(1)
 result <- AdPaikModel(formula, data_dropout, time_axis,
-                      categories_range_min, categories_range_max)
+                      categories_range_min, categories_range_max,
+                      n_starts = 37, n_cores = 9)
+result$Starts
 summary(result)
 print(result)
 plot(result)
@@ -71,8 +78,62 @@ formula(result)
 
 # Estimated regressors
 coef(result)
-coefseAdPaik(result)
+coefseAdPaik(result)   # conditional on gamma_1, gamma_4, gamma_9, gamma_10 fixed at their bounds
 confint(result)
+
+# First-order optimality check (also printed by summary() and print())
+result$GradientCheck
+
+# Checks reported in Section 6.2 (bootstrap) and Appendix D.4 (32 single-start fits).
+# Both are long: set the flags to TRUE to run them.
+# They use parallel::mclapply (forking; on Windows set n_cores <- 1).
+run_multistart <- FALSE   # 32 single-start fits, about 25 minutes on 9 cores
+run_bootstrap <- FALSE    # 100 fits, about 2 hours on 9 cores
+n_cores <- max(1L, parallel::detectCores() - 1L)
+
+# Single-start fits from 32 random starting points (seed 1 is the first start above)
+if (run_multistart) {
+  multistart <- parallel::mclapply(1:32, function(seed) {
+    set.seed(seed)
+    fit <- suppressWarnings(AdPaikModel(formula, data_dropout, time_axis,
+                                        categories_range_min, categories_range_max,
+                                        print_previous_ll_values = c(FALSE, 3)))
+    c(seed = seed, loglik = fit$Loglikelihood, runs = fit$NRun, status = fit$Status,
+      max_gradient = fit$GradientCheck$MaxAbsGradient, coef(fit))
+  }, mc.cores = n_cores, mc.preschedule = FALSE)
+  multistart <- do.call(rbind, multistart)
+  print(multistart)
+  print(table(round(multistart[, "loglik"], 3)))                          # distinct optima
+  print(apply(multistart[, c("GenderMale", "CFUP")], 2, range))           # coefficient ranges
+}
+
+# Cluster bootstrap of the regression coefficients: resample the 16 degree courses
+# with replacement (a course drawn twice enters as two distinct clusters) and refit.
+# The regression range is widened to [-3, 2] so that no resample is truncated at a bound.
+if (run_bootstrap) {
+  courses <- sort(unique(as.character(data_dropout$group)))
+  bootstrap <- parallel::mclapply(1:100, function(b) {
+    set.seed(10000L + b)
+    drawn <- sample(courses, length(courses), replace = TRUE)
+    data_b <- do.call(rbind, lapply(seq_along(drawn), function(i) {
+      rows <- data_dropout[as.character(data_dropout$group) == drawn[i], ]
+      rows$group <- sprintf("B%02d_%s", i, drawn[i])
+      rows
+    }))
+    fit <- suppressWarnings(AdPaikModel(formula, data_b, time_axis,
+                                        c(-8, -3, eps, eps, eps), c(-eps, 2, 1 - eps, 1, 10),
+                                        print_previous_ll_values = c(FALSE, 3)))
+    c(status = fit$Status,
+      n_at_bound = length(c(fit$GradientCheck$AtLowerBound, fit$GradientCheck$AtUpperBound)),
+      coef(fit))
+  }, mc.cores = n_cores, mc.preschedule = FALSE)
+  bootstrap <- do.call(rbind, bootstrap)
+  print(apply(bootstrap[, c("GenderMale", "CFUP")], 2, sd))                      # bootstrap SE
+  print(apply(bootstrap[, c("GenderMale", "CFUP")], 2, quantile, c(.025, .975)))  # percentile CI
+  print(sum(bootstrap[, "status"]))                                               # fits meeting the stopping criterion
+  print(apply(bootstrap[bootstrap[, "status"] == 1, c("GenderMale", "CFUP")], 2, sd)) # converged fits
+  print(range(bootstrap[, "n_at_bound"]))                                         # parameters at a bound per refit
+}
 
 # Baseline Hazard function
 bas_hazard(result)
@@ -133,9 +194,9 @@ plot_survivalAdPaik(result)
 dev.off()
 
 
-##### Section 6.5 ##### 
+##### Appendix D.2 ##### 
 
-# Identify a parameter existence range
+# Exploratory checks of search bounds
 set.seed(123)
 index_param_to_vary <- 1
 analysis_1D_opt <- AdPaik_1D(formula, data_dropout,
@@ -186,9 +247,10 @@ analysis_1D_opt <- AdPaik_1D(formula, data_dropout,
 dev.off()
 
 
-# Study the log-likelihood behaviour
+##### Appendix D.3 #####
+# Checking a fitted parameter
 categories_range_min <- c(-8, -2, eps, eps, eps)
-categories_range_max <- c(-eps, 0.4, 1 - eps, 1, 10)
+categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 set.seed(1)
 index_param_to_vary <- 14
 analysis_1D_opt <- AdPaik_1D(formula, data_dropout, time_axis,
@@ -208,11 +270,12 @@ dev.off()
 
 
 
-#### APPENDIX D ####
+#### APPENDIX E ####
 
 data("data_dropout")
 
-data_dropout$status = ifelse(data_dropout$time_to_event < 6.1, 1, 0)
+# Dropouts recorded exactly at t = 6 are censored, as in AdPaikModel (last interval [5.8, 6.0))
+data_dropout$status = ifelse(data_dropout$time_to_event < 6, 1, 0)
 data_dropout$time_to_event = as.numeric(data_dropout$time_to_event)
 
 library(frailtypack)

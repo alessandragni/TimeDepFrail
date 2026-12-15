@@ -10,42 +10,50 @@
 #' The function plots a horizontal segment for each interval of the time domain, representing the baseline hazard. 
 #' The boundaries of each segment are marked with colored dots, and subsequent segments are intentionally left unconnected 
 #' to reflect the discrete nature of the intervals.
+#' By default, the heights are the fitted hazards \eqn{\exp(\hat\phi_k)}.
+#' Set \code{normalize = TRUE} to plot a shape with unit integral instead.
 #'
 #' @param result S3 object of class 'AdPaik', returned by the method call 'AdPaikModel(...)'.
 #' @param xlim A numeric vector specifying the x-axis limits. Default is set to the interval min-max of the time-domain.
-#' @param ylim A numeric vector specifying the y-axis limits. Default is 0 to the maximum value of the baseline hazard.
+#' @param ylim A numeric vector specifying the y-axis limits. If NULL, use 0 to
+#' the maximum of the plotted values, after optional normalization.
 #' @param xlab,ylab String giving the x and y axis name. Default values are 'x' and 'y'.
 #' @param main Title of the plot. Default title is 'Baseline hazard step-function'.
 #' @param color Color used for plotting the horizontal segments of the step-function. Default one is 'black'.
 #' @param pch Symbol for marking the boundaries of each segment. Default is a dot (value 21).
 #' @param bg Color for the boundary symbols. Default matches the plot color ('black').
 #' @param cex_points Size of the boundary symbols. Default is 0.7.
+#' @param normalize Logical. Plot a shape with unit integral over the fitted
+#' time domain instead of the fitted baseline hazard. Defaults to FALSE.
 #'
-#' @return Plot of the baseline hazard step-function and value of the function in each interval.
+#' @return Draws the baseline hazard step-function and invisibly returns its
+#' plotted values in each interval.
 #'
 #' @export
 #' 
 #' @examples
-#' # Import data
+#' # A small example: six degree courses and three time intervals, with a
+#' # reduced search budget to keep it fast. The analysis in the paper uses all
+#' # courses, ten intervals, the default n_extrarun and several starts.
 #' data(data_dropout)
-#' 
-#' # Define the variables needed for the model execution
-#' eps_paik <- 1e-10
-#' categories_range_min <- c(-8, -2, eps_paik, eps_paik, eps_paik)
-#' categories_range_max <- c(-eps_paik, 0.4, 1 - eps_paik, 1, 10)
-#' time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+#' data_small <- subset(data_dropout,
+#'                      group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 #' formula <- time_to_event ~ Gender + CFUP + cluster(group)
-#'
-#'\donttest{
-#' # Call the main model function
-#' result <- AdPaikModel(formula, data_dropout, time_axis, categories_range_min, categories_range_max)
+#' time_axis <- c(1.0, 2.3, 4.3, 6.0)
+#' eps <- 1e-10
+#' categories_range_min <- c(-8, -2, eps, eps, eps)
+#' categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
+#' \donttest{
+#' result <- AdPaikModel(formula, data_small, time_axis,
+#'                       categories_range_min, categories_range_max, n_extrarun = 10)
 #'
 #' plot_bas_hazard(result)
 #' }
 plot_bas_hazard <- function(result,
-                           xlim = c(min(result$TimeDomain),max(result$TimeDomain)), ylim = c(0,max(result$BaselineHazard)),
+                           xlim = c(min(result$TimeDomain),max(result$TimeDomain)), ylim = NULL,
                            xlab = "Time", ylab = "Values", main = "Baseline hazard step-function",
-                           color = "black", pch = 21, bg = "black", cex_points = 0.7){
+                           color = "black", pch = 21, bg = "black", cex_points = 0.7,
+                           normalize = FALSE){
 
   # Check correctness of result structure
   check.result(result)
@@ -53,11 +61,11 @@ plot_bas_hazard <- function(result,
   # Extract information from input variables
   time_axis <- result$TimeDomain
   L <- n_intervals <- result$NIntervals
-  optimal_params <- result$OptimalParameters
   eps <- 1e-2
 
   # Compute the baseline hazard function
-  baseline_hazard <- result$BaselineHazard
+  baseline_hazard <- bas_hazard(result, normalize = normalize)
+  if (is.null(ylim)) ylim <- c(0, max(baseline_hazard))
   
   # Check it is non negative
   for(k in 1:L){
@@ -71,75 +79,71 @@ plot_bas_hazard <- function(result,
   # dev.new()
   plot(c(time_axis[1], time_axis[2] - eps), c(baseline_hazard[1], baseline_hazard[1]), col = color,
        main = main, xlab = xlab, ylab = ylab, xlim = xlim, ylim = ylim,
-       cex = cex_points, pch = pch, bg = "black")
+       cex = cex_points, pch = pch, bg = bg)
   lines(c(time_axis[1], time_axis[2]-eps), c(baseline_hazard[1], baseline_hazard[1]), col= color)
-  for(i in 2:L){
-    points(time_axis[i] + eps, baseline_hazard[i], col = color, cex = cex_points, pch = pch, bg = "black")
-    points(time_axis[i+1] - eps, baseline_hazard[i], col = color, cex = cex_points, pch = pch, bg = "black")
+  for(i in seq_len(L)[-1L]){
+    points(time_axis[i] + eps, baseline_hazard[i], col = color, cex = cex_points, pch = pch, bg = bg)
+    points(time_axis[i+1] - eps, baseline_hazard[i], col = color, cex = cex_points, pch = pch, bg = bg)
     lines(c(time_axis[i] + eps, time_axis[i+1] - eps), c(baseline_hazard[i], baseline_hazard[i]), col = color)
   }
+  invisible(baseline_hazard)
 }
 #-------------------------------------------------------------------------------
-#' @title
-#' Plot the Posterior Frailty Estimates
+#' @title Plot Posterior Frailty Estimates
 #'
 #' @description
-#' This function plots the posterior frailty estimates for each group in each time interval (represented by its mid point). 
-#' Each group's estimates are represented by a sequence of points connected by straight lines. 
-#' The function can plot either the entire posterior frailty estimate or 
-#' its time-independent and time-dependent components based on user-specified flags.
+#' Plots the posterior mean of the full frailty or a selected component for each cluster.
 #'
 #' @details
-#' Recalling the frailty structure as \eqn{Z_{jk} = \alpha_{j} + \epsilon_{jk}, \forall j,k} and the posterior
-#' frailty estimate as \eqn{\hat{Z}_{jk} = \hat{\alpha}_{j}/\hat{\alpha}_{max} + \hat{\epsilon}_{jk}/\hat{\epsilon}_{max}}, 
-#' this function allows plotting either the entire posterior frailty estimate \eqn{\hat{Z}_{jk}}
-#' or its time-independent \eqn{\frac{\hat{\alpha}_{j}}{\hat{\alpha}_{\text{max}}}} or 
-#' time-dependent \eqn{\frac{\hat{\epsilon}_{jk}}{\hat{\epsilon}_{\text{max}}}} components.
-#' The user can control which components to display using the flag_eps and flag_alpha parameters. 
-#' Only one of these flags can be set to TRUE at a time.
+#' Plots the same unnormalized quantities returned by [post_frailty_est()].
+#' The full mean is the sum of the common and interval-specific posterior means.
+#' Interval-specific values are shown at interval midpoints and joined by lines.
+#' With `flag_alpha = TRUE`, the common component is shown at x = 1 for each cluster.
+#' Only one component flag may be `TRUE`. See [AdPaikModel()] for the model and
+#' posterior interpretation.
 #'
-#' @param result S3 object of class 'AdPaik', returned by the method call 'AdPaikModel(...)'.
-#' @param flag_eps Logical flag indicating whether to plot only the time-dependent posterior frailty estimates. Default is FALSE.
-#' @param flag_alpha Logical flag indicating whether to plot only the time-independent posterior frailty estimates. Default is FALSE.
-#' @param xlim A numeric vector specifying the range for the x-axis (intervals). If NULL, default is set to the interval min-max of the time-domain, plus space for the legend.
-#' If flag_alpha = TRUE, the plot is produced around 1 (defaults to 0.8-1.4).
-#' @param ylim A numeric vector specifying the range for the y-axis (intervals). If NULL, default is min-max value of the posterior frailty estimate.
-#' @param xlab,ylab String giving the x and y axis name. Default values are 'Time' and 'Values'.
-#' @param main Title of the plot. Default title is 'Posterior frailty estimates'.
-#' @param cex Dimension of the points used for plotting the estimates.
-#' @param pch_type Numerical vector of length equal to the number of clusters in the data, giving the symbol to be used for plotting the estimates.
-#' Default symbol (circle, 21) is the same for all clusters.
-#' @param color_bg Numerical vector of length equal to the number of clusters in the data, giving the color to be used for plotting the symbols
-#' for the estimates. Default ('black') is the same for all faculties. On the other hand, the same color is used throughout the intervals for
-#' the same faculty.
-#' @param cex_legend Dimension of the symbol in the legend. Default is 0.7.
-#' @param pos_legend  Either a numeric vector providing the x and y coordinates for the legend or 
-#' a string specifying the legend's position (e.g., 'bottomright', 'bottom', 'bottomleft', 'left',
-#' 'topleft', 'top', 'topright', 'right', 'center').
+#' @param result A fitted `AdPaik` object returned by [AdPaikModel()].
+#' @param flag_eps Logical. Select the interval-specific component \eqn{\epsilon_{jk}}.
+#' @param flag_alpha Logical. Select the common component \eqn{\alpha_j}.
+#' @param xlim Horizontal limits. By default, the fitted time domain plus space for
+#' the legend; with `flag_alpha = TRUE`, defaults to `c(0.95, 1.05)`.
+#' @param ylim Vertical limits. Defaults to the range of the plotted values.
+#' @param xlab,ylab Axis labels.
+#' @param main Plot title.
+#' @param cex Point size relative to the default.
+#' @param pch_type Plotting symbols, one per cluster in `result$ClusterCodes` order.
+#' Defaults to sequential symbols starting at 1.
+#' @param color_bg Colors, one per cluster in `result$ClusterCodes` order.
+#' Used as point fill colors for symbols supporting a fill and as legend colors.
+#' Defaults to black for every cluster.
+#' @param cex_legend Size multiplier for the legend. Defaults to 0.7.
+#' @param pos_legend A legend position such as `"topright"`, or two numeric coordinates.
 #'
-#' @return The plot of the posterior frailty estimates.
+#' @return Draws a plot as a side effect. Use [post_frailty_est()] to obtain the plotted values.
+#'
+#' @seealso [post_frailty_est()], [post_frailty_confint()]
 #'
 #' @export
 #' 
 #' @examples
-#' # Import data
+#' # A small example: six degree courses and three time intervals, with a
+#' # reduced search budget to keep it fast. The analysis in the paper uses all
+#' # courses, ten intervals, the default n_extrarun and several starts.
 #' data(data_dropout)
-#' 
-#' # Define the variables needed for the model execution
-#' eps_paik <- 1e-10
-#' categories_range_min <- c(-8, -2, eps_paik, eps_paik, eps_paik)
-#' categories_range_max <- c(-eps_paik, 0.4, 1 - eps_paik, 1, 10)
-#' time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+#' data_small <- subset(data_dropout,
+#'                      group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 #' formula <- time_to_event ~ Gender + CFUP + cluster(group)
-#'
-#' # Call the main model function
-#' 
+#' time_axis <- c(1.0, 2.3, 4.3, 6.0)
+#' eps <- 1e-10
+#' categories_range_min <- c(-8, -2, eps, eps, eps)
+#' categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 #' \donttest{
-#' result <- AdPaikModel(formula, data_dropout, time_axis, categories_range_min, categories_range_max)
+#' result <- AdPaikModel(formula, data_small, time_axis,
+#'                       categories_range_min, categories_range_max, n_extrarun = 10)
 #'
 #' # Define variables for plotting the estimates
-#' pch_type <- c(21, seq(21,25,1), seq(21,25,1), seq(21,25,1))
-#' color_bg <- c("darkblue", rep("red", 5), rep("purple", 5), rep("green",5))
+#' pch_type <- c(21, 22, 23, 24, 25, 21)
+#' color_bg <- c("darkblue", rep("red", 5))
 #' 
 #' plot_post_frailty_est(result, pch_type = pch_type, color_bg = color_bg)
 #'  }                     
@@ -235,66 +239,61 @@ plot_post_frailty_est <- function(result,
 
 
 #-------------------------------------------------------------------------------
-#' @title
-#' Plot the Posterior Frailty Variances
+#' @title Plot Posterior Frailty Variances
 #'
 #' @description
-#' This function plots the posterior frailty variances for each group in each time interval (represented by its mid point). 
-#' Each group's estimates are represented by a sequence of points connected by straight lines. 
-#' The function can plot either the entire posterior frailty variance or 
-#' its time-independent and time-dependent components based on user-specified flags.
+#' Plots the posterior variance of the full frailty or a selected component for each cluster.
 #'
 #' @details
-#' Recalling the frailty structure as \eqn{Z_{jk} = \alpha_{j} + \epsilon_{jk}, \forall j,k} and the posterior
-#' frailty variance as \eqn{var(\hat{Z}_{jk}) = var(\hat{\alpha}_{j}/\hat{\alpha}_{max}) + var(\hat{\epsilon}_{jk}/\hat{\epsilon}_{max}}), 
-#' this function allows plotting either the entire posterior frailty variance \eqn{var(\hat{Z}_{jk})}
-#' or its time-independent \eqn{var(\frac{\hat{\alpha}_{j}}{\hat{\alpha}_{\text{max}}})} or 
-#' time-dependent \eqn{var(\frac{\hat{\epsilon}_{jk}}{\hat{\epsilon}_{\text{max}}})} components.
-#' The user can control which components to display using the flag_eps and flag_alpha parameters. 
-#' Only one of these flags can be set to TRUE at a time.
+#' Plots the same unnormalized quantities returned by [post_frailty_var()].
+#' The full posterior variance includes twice the covariance between the components; it is not just the sum of their variances.
+#' Interval-specific values are shown at interval midpoints and joined by lines.
+#' With `flag_alpha = TRUE`, the common component is shown at x = 1 for each cluster.
+#' Only one component flag may be `TRUE`. See [AdPaikModel()] for the model and
+#' posterior interpretation.
 #'
-#' @param result S3 object of class 'AdPaik', returned by the method call 'AdPaikModel(...)'.
-#' @param flag_eps Logical flag indicating whether to plot only the time-dependent posterior frailty estimates. Default is FALSE.
-#' @param flag_alpha Logical flag indicating whether to plot only the time-independent posterior frailty estimates. Default is FALSE.
-#' @param xlim A numeric vector specifying the range for the x-axis (intervals). If NULL, default is set to the interval min-max of the time-domain, plus space for the legend.
-#' If flag_alpha = TRUE, the plot is produced around 1 (defaults to 0.8-1.4).
-#' @param ylim A numeric vector specifying the range for the y-axis (intervals). If NULL, default is min-max value of the posterior frailty estimate.
-#' @param xlab,ylab String giving the x and y axis name. Default values are 'Time' and 'Values'.
-#' @param main Title of the plot. Default title is 'Posterior frailty estimates'.
-#' @param cex Dimension of the points used for plotting the estimates.
-#' @param pch_type Numerical vector of length equal to the number of clusters in the data, giving the symbol to be used for plotting the estimates.
-#' Default symbol (circle, 21) is the same for all clusters.
-#' @param color_bg Numerical vector of length equal to the number of clusters in the data, giving the color to be used for plotting the symbols
-#' for the estimates. Default ('black') is the same for all faculties. On the other hand, the same color is used throughout the intervals for
-#' the same faculty.
-#' @param cex_legend Dimension of the symbol in the legend. Default is 0.7.
-#' @param pos_legend  Either a numeric vector providing the x and y coordinates for the legend or 
-#' a string specifying the legend's position (e.g., 'bottomright', 'bottom', 'bottomleft', 'left',
-#' 'topleft', 'top', 'topright', 'right', 'center').
+#' @param result A fitted `AdPaik` object returned by [AdPaikModel()].
+#' @param flag_eps Logical. Select the interval-specific component \eqn{\epsilon_{jk}}.
+#' @param flag_alpha Logical. Select the common component \eqn{\alpha_j}.
+#' @param xlim Horizontal limits. By default, the fitted time domain plus space for
+#' the legend; with `flag_alpha = TRUE`, defaults to `c(0.95, 1.05)`.
+#' @param ylim Vertical limits. Defaults to the range of the plotted values.
+#' @param xlab,ylab Axis labels.
+#' @param main Plot title.
+#' @param cex Point size relative to the default.
+#' @param pch_type Plotting symbols, one per cluster in `result$ClusterCodes` order.
+#' Defaults to sequential symbols starting at 1.
+#' @param color_bg Colors, one per cluster in `result$ClusterCodes` order.
+#' Used as point fill colors for symbols supporting a fill and as legend colors.
+#' Defaults to black for every cluster.
+#' @param cex_legend Size multiplier for the legend. Defaults to 0.7.
+#' @param pos_legend A legend position such as `"topright"`, or two numeric coordinates.
 #'
-#' @return The plot of the posterior frailty variances.
+#' @return Draws a plot as a side effect. Use [post_frailty_var()] to obtain the plotted values.
+#'
+#' @seealso [post_frailty_var()], [post_frailty_confint()]
 #'
 #' @export
 #' 
 #' @examples
-#' # Import data
+#' # A small example: six degree courses and three time intervals, with a
+#' # reduced search budget to keep it fast. The analysis in the paper uses all
+#' # courses, ten intervals, the default n_extrarun and several starts.
 #' data(data_dropout)
-#' 
-#' # Define the variables needed for the model execution
-#' eps_paik <- 1e-10
-#' categories_range_min <- c(-8, -2, eps_paik, eps_paik, eps_paik)
-#' categories_range_max <- c(-eps_paik, 0.4, 1 - eps_paik, 1, 10)
-#' time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+#' data_small <- subset(data_dropout,
+#'                      group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 #' formula <- time_to_event ~ Gender + CFUP + cluster(group)
-#'
-#' # Call the main model function
-#' 
+#' time_axis <- c(1.0, 2.3, 4.3, 6.0)
+#' eps <- 1e-10
+#' categories_range_min <- c(-8, -2, eps, eps, eps)
+#' categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 #' \donttest{
-#' result <- AdPaikModel(formula, data_dropout, time_axis, categories_range_min, categories_range_max)
+#' result <- AdPaikModel(formula, data_small, time_axis,
+#'                       categories_range_min, categories_range_max, n_extrarun = 10)
 #'
 #' # Define variables for plotting the variances
-#' pch_type <- c(21, seq(21,25,1), seq(21,25,1), seq(21,25,1))
-#' color_bg <- c("darkblue", rep("red", 5), rep("purple", 5), rep("green",5))
+#' pch_type <- c(21, 22, 23, 24, 25, 21)
+#' color_bg <- c("darkblue", rep("red", 5))
 #' 
 #' plot_post_frailty_var(result, pch_type = pch_type, color_bg = color_bg)
 #'  }                     
@@ -417,19 +416,20 @@ plot_post_frailty_var <- function(result,
 #' @export
 #' 
 #' @examples
-#' # Import data
+#' # A small example: six degree courses and three time intervals, with a
+#' # reduced search budget to keep it fast. The analysis in the paper uses all
+#' # courses, ten intervals, the default n_extrarun and several starts.
 #' data(data_dropout)
-#' 
-#' # Define the variables needed for the model execution
-#' eps_paik <- 1e-10
-#' categories_range_min <- c(-8, -2, eps_paik, eps_paik, eps_paik)
-#' categories_range_max <- c(-eps_paik, 0.4, 1 - eps_paik, 1, 10)
-#' time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+#' data_small <- subset(data_dropout,
+#'                      group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 #' formula <- time_to_event ~ Gender + CFUP + cluster(group)
-#'
-#' # Call the main model function
+#' time_axis <- c(1.0, 2.3, 4.3, 6.0)
+#' eps <- 1e-10
+#' categories_range_min <- c(-8, -2, eps, eps, eps)
+#' categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 #' \donttest{
-#' result <- AdPaikModel(formula, data_dropout, time_axis, categories_range_min, categories_range_max)
+#' result <- AdPaikModel(formula, data_small, time_axis,
+#'                       categories_range_min, categories_range_max, n_extrarun = 10)
 #'
 #' plot_frailty_sd(result)
 #' }
@@ -530,8 +530,6 @@ plot_frailty_sd <- function(result, flag_full = TRUE, flag_variance = FALSE,
 #'
 #' @return A plot displaying the trend of the log-likelihood function concerning a single parameter, including the maximum point.
 #'
-#' @export
-#' 
 #' @keywords internal
 plot_ll_1D <- function(param_1D, index_param_1D, ll_1D, params, param_range_min, param_range_max,
                        dataset, centre, time_axis, dropout_matrix, e_matrix,
@@ -563,4 +561,3 @@ plot_ll_1D <- function(param_1D, index_param_1D, ll_1D, params, param_range_min,
   points(param_1D, ll_1D, col = color_max_bg, pch = 4, cex = cex_max * 2.5, lwd = 2)
 }
 #-------------------------------------------------------------------------------
-

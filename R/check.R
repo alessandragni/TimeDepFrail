@@ -94,11 +94,14 @@ check.structure_post_frailty_est <- function(post_frailty_est, n_intervals, n_ce
 #'
 #' @description
 #' The function controls that the structure of the 'Posterior Frailty Variances' coincides with the theoretical one.
+#' Older objects with only alphaVar, epsVar and ZVar are also accepted. When
+#' alphaEpsCov is present, its name and dimensions are checked.
 #'
-#' @param post_frailty_var Posterior frailty variances S3 object of class 'PFV.AdPaik', composed of three elements:
+#' @param post_frailty_var Posterior frailty variances S3 object of class 'PFV.AdPaik', composed of four elements:
 #' - 'alphaVar': posterior frailty variance for \eqn{\alpha_j, \forall j}. It is a vector of length equal to the number of centres.
 #' - 'epsVar': posterior frailty variance for \eqn{\epsilon_{jk}, \forall j,k}. It is a matrix of dimension (n_centres, n_intervals).
 #' - 'ZVar': posterior frailty variance for \eqn{Z_{jk} = \alpha_j + \epsilon_{jk}, \forall j,k}. It is a matrix of dimension (n_centres, n_intervals)
+#' - 'alphaEpsCov': posterior covariance between \eqn{\alpha_j} and \eqn{\epsilon_{jk}, \forall j,k}. It is a matrix of dimension (n_centres, n_intervals)
 #' @param n_intervals Number of intervals of the time-domain
 #' @param n_centres Number of centres/clusters.
 #'
@@ -111,14 +114,14 @@ check.structure_post_frailty_var <- function(post_frailty_var, n_intervals, n_ce
   if(!inherits(post_frailty_var, "PFV.AdPaik"))
     stop("First argument is not of class 'PFV.AdPaik'.")
   
-  if((! is.list(post_frailty_var)) || (length(post_frailty_var) != 3))
+  if((! is.list(post_frailty_var)) || !(length(post_frailty_var) %in% c(3L, 4L)))
     stop("Wrong structure for first input variable (post_frailty_var).")
   
   if(names(post_frailty_var)[1] != "alphaVar")
     stop("Wrong name for the first element of 'post_frailty_var' variable.")
   if(! is.vector(post_frailty_var$alphaVar))
     stop("Wrong structure for the first element of 'post_frailty_var' variable.")
-  if(length(post_frailty_var$alpha) != n_centres)
+  if(length(post_frailty_var$alphaVar) != n_centres)
     stop("Different values for the number of centres and number of time-independent posterior frailty variances (alphaVar).")
 
   if(names(post_frailty_var)[2] != "epsVar")
@@ -138,6 +141,17 @@ check.structure_post_frailty_var <- function(post_frailty_var, n_intervals, n_ce
     stop("Different values for the number of centres and the overall time-varying posterior variances.")
   if((dim(post_frailty_var$ZVar)[2]) != n_intervals)
     stop("Different values for the number of intervals and the overall time-varying posterior variances.")
+
+  if(length(post_frailty_var) == 4L) {
+    if(names(post_frailty_var)[4] != "alphaEpsCov")
+      stop("Wrong name for the fourth element of 'post_frailty_var' variable.")
+    if(! is.matrix(post_frailty_var$alphaEpsCov))
+      stop("Wrong structure for the fourth element of 'post_frailty_var' variable.")
+    if((dim(post_frailty_var$alphaEpsCov)[1]) != n_centres)
+      stop("Different values for the number of centres and the posterior covariances.")
+    if((dim(post_frailty_var$alphaEpsCov)[2]) != n_intervals)
+      stop("Different values for the number of intervals and the posterior covariances.")
+  }
 }
 #-------------------------------------------------------------------------------
 #' @title
@@ -396,53 +410,47 @@ check.pos_frailty_sd <- function(sd, n_intervals){
 
 check.formula_terms <- function(formula, data){
   # Extract terms from the formula object
-  special <- c("cluster")
-  terms_object <- terms(formula, specials = special, data = data)
-  
+  terms_object <- terms(formula, specials = "cluster", data = data)
+
   # Check response
   response <- attr(terms_object, "response")
   if( response != 1)
     stop("No response (left hand side) in the formula object.")
-  
-  # Check covariates
-  covariates <- attr(terms_object, "term.labels")
-  n_covariates <- length(covariates)
-  if(n_covariates == 0)
-    stop("No covariates in the formula object.")
-  
-  # Check cluster
+
+  # Check cluster, which may appear anywhere on the right hand side
   cluster_index <- attr(terms_object, "specials")$cluster
   if(is.null(cluster_index))
     stop("No 'cluster' variable in the formula object.")
-  check.centre(data[,cluster_index])
-  
-  # Extract number of covariates
-  n_covariates <- n_covariates - 1
-  
-  # Define the number of variables of the formula object
-  n_variables <- n_covariates + 2
-  formula_variables <- all.vars(terms_object)
-  if(length(formula_variables) != n_variables)
-    stop("Wrong computed number of variables in the formula object.")
-  
-  # Extract the name and numerosity of the dataset columns
-  ncol_data <- dim(data)[2]
-  data_names <- colnames(data)
-  if(n_variables > ncol_data)
-    stop("Number of formula variables higher than number of dataset columns.")
-  
-  # Check formula variables contained in data
-  for(i in 1:n_variables){
-    counter <- 0
-    for(j in 1:ncol_data){
-      if(formula_variables[i] == data_names[j])
-        counter <- 1
-    }
-    if(counter != 1){
-      string_error <- paste("Variable '", formula_variables[i], "' not contained in the dataset.")
-      stop(string_error)
-    }
-  }
+  if(length(cluster_index) > 1)
+    stop("Only one 'cluster()' term is allowed in the formula object.")
+
+  # Check covariates
+  parts <- formula_parts(formula, data)
+  if(length(parts$covariates) == 0)
+    stop("At least one covariate is required in addition to the 'cluster()' term.")
+
+  # Check formula variables contained in data: covariates must be column names,
+  # since transformations and interactions are not supported
+  missing_vars <- setdiff(c(parts$response, parts$cluster, parts$covariates), colnames(data))
+  if(length(missing_vars))
+    stop("Variable(s) ", paste0("'", missing_vars, "'", collapse = ", "),
+         " not contained in the dataset. Covariates must be column names of 'data'; ",
+         "transformations and interactions are not supported.")
+
+  check.centre(data[, parts$cluster])
+}
+
+# Response, cluster and covariate names of a model formula. The cluster term is
+# identified through the 'cluster' special, so its position in the formula is irrelevant.
+formula_parts <- function(formula, data){
+  terms_object <- terms(formula, specials = "cluster", data = data)
+  variables <- as.list(attr(terms_object, "variables"))[-1]
+  cluster_index <- attr(terms_object, "specials")$cluster
+  labels <- attr(terms_object, "term.labels")
+  cluster_label <- deparse(variables[[cluster_index[1]]])
+  list(response = all.vars(variables[[attr(terms_object, "response")]]),
+       cluster = all.vars(variables[[cluster_index[1]]]),
+       covariates = labels[labels != cluster_label])
 }
 #-------------------------------------------------------------------------------
 #' @title
@@ -469,10 +477,22 @@ check.categories_params <- function(n_categories, categories_range_min, categori
     stop("Provided wrong length of either minimum or maximum categories range.")
   
   # Check the minimum value indicated is less than or equal to the maximum value
+  if(!is.numeric(categories_range_min) || !is.numeric(categories_range_max) ||
+     any(!is.finite(c(categories_range_min, categories_range_max))))
+    stop("Categories ranges must be finite numbers.")
   for(p in 1:n_categories){
     if(categories_range_min[p] > categories_range_max[p])
       stop("Minimum value for a category > maximum value for the same category.")
   }
+
+  # Check the ranges respect the model constraints 0 < mu1 < 1, nu > 0, gamma > 0,
+  # before any fitting: the categories are (phi, beta, mu1, nu, gamma)
+  if(categories_range_min[3] <= 0 || categories_range_max[3] >= 1)
+    stop("The range of 'mu1' must lie strictly inside (0, 1), e.g. c(eps, 1 - eps) with a small eps > 0.")
+  if(categories_range_min[4] <= 0)
+    stop("The minimum of 'nu' must be strictly positive, e.g. a small eps > 0.")
+  if(categories_range_min[5] <= 0)
+    stop("The minimum of 'gamma' must be strictly positive, e.g. a small eps > 0.")
 }
 #-------------------------------------------------------------------------------
 #' @title

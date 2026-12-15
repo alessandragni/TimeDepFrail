@@ -4,7 +4,7 @@
 \alias{params_CI}
 \title{Confidence Interval for the Optimal Estimated Parameters}
 \usage{
-params_CI(optimal_params, se_params, level)
+params_CI(optimal_params, se_params, level, inference = NULL)
 }
 \arguments{
 \item{optimal_params}{Numerical vector of optimal estimated parameters. Its length is equal to the number of model parameters.}
@@ -12,6 +12,9 @@ params_CI(optimal_params, se_params, level)
 \item{se_params}{Numerical vector containing the standard error associated to each estimated parameter.}
 
 \item{level}{A numeric value representing the confidence level.}
+
+\item{inference}{Optional inference metadata returned by params_se. When supplied,
+constrained-parameter intervals are computed on log/logit scales and transformed back.}
 }
 \value{
 A S3  object of class 'ParametersCI', composed of two numerical vector of length equal to the number of model parameters:

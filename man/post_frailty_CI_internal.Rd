@@ -4,18 +4,10 @@
 \alias{post_frailty_CI_internal}
 \title{Confidence Interval for Posterior Frailty Estimates}
 \usage{
-post_frailty_CI_internal(
-  post_frailty_est,
-  post_frailty_est_var,
-  n_centres,
-  n_intervals,
-  level
-)
+post_frailty_CI_internal(post_frailty_est, n_centres, n_intervals, level)
 }
 \arguments{
 \item{post_frailty_est}{Posterior frailty estimates list.}
-
-\item{post_frailty_est_var}{Posterior frailty variance list.}
 
 \item{n_centres}{Number of clusters/centres.}
 

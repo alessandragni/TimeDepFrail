@@ -12,7 +12,7 @@
 \item{...}{Additional arguments (currently unused).}
 }
 \value{
-Prints a structured summary of the \code{AdPaik} model.
+Prints the summary and returns \code{x} invisibly.
 }
 \description{
 \code{print} method for objects of class \code{"summary.AdPaik"}. Formats and prints the model summary.

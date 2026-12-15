@@ -73,20 +73,20 @@ extractAIC.AdPaik <- function(fit, scale = NULL, k = 2, ...) {
 #' @export
 #'
 #' @examples
-#' # Example using the 'Academic Dropout' dataset
+#' # A small example: six degree courses and three time intervals, with a
+#' # reduced search budget to keep it fast. The analysis in the paper uses all
+#' # courses, ten intervals, the default n_extrarun and several starts.
 #' data(data_dropout)
-#' 
-#' # Define the formula and time axis for the model
+#' data_small <- subset(data_dropout,
+#'                      group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 #' formula <- time_to_event ~ Gender + CFUP + cluster(group)
-#' time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+#' time_axis <- c(1.0, 2.3, 4.3, 6.0)
 #' eps <- 1e-10
 #' categories_range_min <- c(-8, -2, eps, eps, eps)
-#' categories_range_max <- c(-eps, 0, 1 - eps, 1, 10)
-#'
-#'\donttest{
-#' # Run the main model
-#' result <- AdPaikModel(formula, data_dropout, time_axis,
-#'                       categories_range_min, categories_range_max, TRUE)
+#' categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
+#' \donttest{
+#' result <- AdPaikModel(formula, data_small, time_axis,
+#'                       categories_range_min, categories_range_max, n_extrarun = 10)
 #'
 #' # Extract the coefficients
 #' coef(result)
@@ -142,20 +142,20 @@ coef.AdPaik <- function (object, ...){
 #' @export
 #'
 #' @examples
-#' # Example using the 'Academic Dropout' dataset
+#' # A small example: six degree courses and three time intervals, with a
+#' # reduced search budget to keep it fast. The analysis in the paper uses all
+#' # courses, ten intervals, the default n_extrarun and several starts.
 #' data(data_dropout)
-#' 
-#' # Define the formula and time axis for the model
+#' data_small <- subset(data_dropout,
+#'                      group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 #' formula <- time_to_event ~ Gender + CFUP + cluster(group)
-#' time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+#' time_axis <- c(1.0, 2.3, 4.3, 6.0)
 #' eps <- 1e-10
 #' categories_range_min <- c(-8, -2, eps, eps, eps)
-#' categories_range_max <- c(-eps, 0, 1 - eps, 1, 10)
-#'
-#'\donttest{
-#' # Run the main model
-#' result <- AdPaikModel(formula, data_dropout, time_axis,
-#'                       categories_range_min, categories_range_max, TRUE)
+#' categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
+#' \donttest{
+#' result <- AdPaikModel(formula, data_small, time_axis,
+#'                       categories_range_min, categories_range_max, n_extrarun = 10)
 #'
 #' # Extract the coefficients
 #' confint(result)
@@ -174,7 +174,7 @@ confint.AdPaik <- function(object, parm = NULL, level = 0.95, ...) {
   se_optimal_params <- object$StandardErrorParameters
   
   # Compute confidence intervals
-  confints <- params_CI(optimal_params, se_optimal_params, level)
+  confints <- params_CI(optimal_params, se_optimal_params, level, object$ParameterInference)
   beta_left <- confints$ParamsCI_left[(L + 1):(L + R)]
   beta_right <- confints$ParamsCI_right[(L + 1):(L + R)]
   
@@ -215,19 +215,20 @@ confint.AdPaik <- function(object, parm = NULL, level = 0.95, ...) {
 #' @return No return value. This function generates plots.
 #' 
 #' @examples
-#' # Import data
+#' # A small example: six degree courses and three time intervals, with a
+#' # reduced search budget to keep it fast. The analysis in the paper uses all
+#' # courses, ten intervals, the default n_extrarun and several starts.
 #' data(data_dropout)
-#' 
-#' # Define the variables needed for the model execution
-#' eps_paik <- 1e-10
-#' categories_range_min <- c(-8, -2, eps_paik, eps_paik, eps_paik)
-#' categories_range_max <- c(-eps_paik, 0.4, 1 - eps_paik, 1, 10)
-#' time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+#' data_small <- subset(data_dropout,
+#'                      group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 #' formula <- time_to_event ~ Gender + CFUP + cluster(group)
-#'
-#' # Call the main model function
+#' time_axis <- c(1.0, 2.3, 4.3, 6.0)
+#' eps <- 1e-10
+#' categories_range_min <- c(-8, -2, eps, eps, eps)
+#' categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 #' \donttest{
-#' result <- AdPaikModel(formula, data_dropout, time_axis, categories_range_min, categories_range_max)
+#' result <- AdPaikModel(formula, data_small, time_axis,
+#'                       categories_range_min, categories_range_max, n_extrarun = 10)
 #'
 #' plot(result)
 #' }  

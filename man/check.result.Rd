@@ -38,7 +38,8 @@ Indeed, each categorical covariate with n levels needs to be transformed into (n
 \item AIC: 'Akaike Information Criterion': it can be computed as \eqn{AIC = 2n_p - 2ll_{optimal}}.
 It gives an idea of the loss of information related to the model fitting and output.
 The smaller it is, the less loss of information and the better model accuracy.
-\item Status: Logical value. Does the model reach convergence? If so, the variable is TRUE, otherwise FALSE.
+\item Status: Logical value. TRUE if the log-likelihood stopping tolerance is met;
+FALSE if the run limit is reached first. This does not establish stationarity or a global optimum.
 \item NRun: Number of runs necessary to reach convergence. If the model does not reach convergence, such number is equal to the maximum number
 of imposed runs.
 \item OptimalParameters: numerical vector of length \eqn{n_p}, containing the optimal estimated parameters or, in other words, the parameters
@@ -61,11 +62,12 @@ it is composed of three elements:
 }
 
 The object of class 'PFV.AdPaik' contains the Posterior Frailty Variances computed as indicated in the reference papaer and it
-is  composed of three elements:
+is  composed of four elements:
 \itemize{
 \item 'alphaVar': posterior frailty variance for \eqn{\alpha_j, \forall j}. It is a vector of length equal to the number of groups/centres.
 \item 'epsVar': posterior frailty variance for \eqn{\epsilon_{jk}, \forall j,k}. Matrix of dimension (N, L).
 \item 'ZVar': posterior frailty variance for \eqn{Z_{jk} = \alpha_j + \epsilon_{jk}, \forall j,k}. Matrix of dimension (N, L).
+\item 'alphaEpsCov': posterior covariance between \eqn{\alpha_j} and \eqn{\epsilon_{jk}, \forall j,k}. Matrix of dimension (N, L).
 }
 }
 \keyword{internal}

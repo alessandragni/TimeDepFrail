@@ -7,11 +7,12 @@
 check.structure_post_frailty_var(post_frailty_var, n_intervals, n_centres)
 }
 \arguments{
-\item{post_frailty_var}{Posterior frailty variances S3 object of class 'PFV.AdPaik', composed of three elements:
+\item{post_frailty_var}{Posterior frailty variances S3 object of class 'PFV.AdPaik', composed of four elements:
 \itemize{
 \item 'alphaVar': posterior frailty variance for \eqn{\alpha_j, \forall j}. It is a vector of length equal to the number of centres.
 \item 'epsVar': posterior frailty variance for \eqn{\epsilon_{jk}, \forall j,k}. It is a matrix of dimension (n_centres, n_intervals).
 \item 'ZVar': posterior frailty variance for \eqn{Z_{jk} = \alpha_j + \epsilon_{jk}, \forall j,k}. It is a matrix of dimension (n_centres, n_intervals)
+\item 'alphaEpsCov': posterior covariance between \eqn{\alpha_j} and \eqn{\epsilon_{jk}, \forall j,k}. It is a matrix of dimension (n_centres, n_intervals)
 }}
 
 \item{n_intervals}{Number of intervals of the time-domain}
@@ -23,5 +24,7 @@ An error if any condition is not satisfied.
 }
 \description{
 The function controls that the structure of the 'Posterior Frailty Variances' coincides with the theoretical one.
+Older objects with only alphaVar, epsVar and ZVar are also accepted. When
+alphaEpsCov is present, its name and dimensions are checked.
 }
 \keyword{internal}

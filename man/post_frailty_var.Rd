@@ -7,60 +7,47 @@
 post_frailty_var(object, flag_eps = FALSE, flag_alpha = FALSE)
 }
 \arguments{
-\item{object}{S3 object of class 'AdPaik' returned by the main model output, that contains all the information for the computation
-of the frailty standard deviation.}
+\item{object}{A fitted \code{AdPaik} object returned by \code{\link[=AdPaikModel]{AdPaikModel()}}.}
 
-\item{flag_eps}{Logical flag indicating whether to extract only the time-dependent posterior frailty estimates. Default is FALSE.}
+\item{flag_eps}{Logical. Select the interval-specific component \eqn{\epsilon_{jk}}.}
 
-\item{flag_alpha}{Logical flag indicating whether to extract only the time-independent posterior frailty estimates. Default is FALSE.}
+\item{flag_alpha}{Logical. Select the common component \eqn{\alpha_j}.}
 }
 \value{
-Vector or matrix of posterior frailty variances, depending on the flag_eps and flag_alpha values.
-Specifically:
-\itemize{
-\item It is a vector of length equal to the N containing posterior frailty variances for \eqn{\alpha_j, \forall j}.
-In this case the flag_eps must be FALSE and the flag_alpha must be TRUE.
-\item Matrix of dimension (N, L) containing posterior frailty variances for \eqn{\epsilon_{jk}, \forall j,k}.
-In this case the flag_eps must be TRUE and the flag_alpha must be FALSE.
-\item Matrix of dimension (N, L) containing posterior frailty variances for \eqn{Z_{jk} \forall j,k}.
-In this case the flag_eps must be FALSE and the flag_alpha must be FALSE.
-}
+Posterior variances: a vector of length \eqn{N} with \code{flag_alpha = TRUE},
+or an \eqn{N\times L} matrix otherwise. Here \eqn{N} is the number of clusters
+and \eqn{L} the number of intervals. Matrix rows correspond to \code{object$ClusterCodes}
+and columns to intervals. With both flags \code{FALSE}, returns posterior variances of
+\eqn{Z_{jk}}; with \code{flag_eps = TRUE}, returns variances of its interval-specific component.
 }
 \description{
-Function for computing the posterior frailty variances of the time-dependent shared frailty Cox model.
-
-Recalling the structure of the frailty \eqn{Z_{jk} = \alpha_j + \epsilon_{jk}, \forall j,k}
-with \eqn{k=1,\dots,L} and \eqn{j=1,\dots,N} as being composed by the sum
-of two independent gamma distributions:
-\itemize{
-\item \eqn{\alpha_j \sim gamma(\mu_1/\nu, 1/\nu), \forall j}
-\item \eqn{\epsilon_{jk} \sim gamma(\mu_2/\gamma_k, 1/\gamma_k), \forall j,k}
+Extracts posterior variances for the full frailty or either component.
 }
-
-The posterior frailty variance is \eqn{var(\hat{Z}_{jk}) = var(\hat{\alpha}_{j}/\hat{\alpha}_{max}) + var(\hat{\epsilon}_{jk}/\hat{\epsilon}_{max}}).
-This function allows to get either the entire posterior frailty variance \eqn{var(\hat{Z}_{jk})}
-or its time-independent \eqn{var(\frac{\hat{\alpha}_{j}}{\hat{\alpha}_{\text{max}}})} or
-time-dependent \eqn{var(\frac{\hat{\epsilon}_{jk}}{\hat{\epsilon}_{\text{max}}})} components.
-The user can control which components to display using the flag_eps and flag_alpha parameters.
-Only one of these flags can be set to TRUE at a time.
+\details{
+The full variance includes both component variances and twice their posterior covariance. These are variances of the latent frailties conditional on the data and fitted parameters, not sampling variances of the posterior means.
+See \code{\link[=AdPaikModel]{AdPaikModel()}} for the model and joint posterior calculation.
+Only one of \code{flag_eps} and \code{flag_alpha} may be \code{TRUE}.
 }
 \examples{
-# Consider the 'Academic Dropout dataset'
+# A small example: six degree courses and three time intervals, with a
+# reduced search budget to keep it fast. The analysis in the paper uses all
+# courses, ten intervals, the default n_extrarun and several starts.
 data(data_dropout)
-
-# Define the variables needed for the model execution
+data_small <- subset(data_dropout,
+                     group \%in\% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 formula <- time_to_event ~ Gender + CFUP + cluster(group)
-time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+time_axis <- c(1.0, 2.3, 4.3, 6.0)
 eps <- 1e-10
 categories_range_min <- c(-8, -2, eps, eps, eps)
-categories_range_max <- c(-eps, 0, 1 - eps, 1, 10)
-
+categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 \donttest{
-# Call the main model
-result <- AdPaikModel(formula, data_dropout, time_axis,
-                      categories_range_min, categories_range_max)
+result <- AdPaikModel(formula, data_small, time_axis,
+                      categories_range_min, categories_range_max, n_extrarun = 10)
 
 post_frailty_var(result)
 }
 
+}
+\seealso{
+\code{\link[=post_frailty_est]{post_frailty_est()}}, \code{\link[=post_frailty_confint]{post_frailty_confint()}}
 }

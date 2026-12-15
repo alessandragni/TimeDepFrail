@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{plot_post_frailty_est}
 \alias{plot_post_frailty_est}
-\title{Plot the Posterior Frailty Estimates}
+\title{Plot Posterior Frailty Estimates}
 \usage{
 plot_post_frailty_est(
   result,
@@ -21,74 +21,71 @@ plot_post_frailty_est(
 )
 }
 \arguments{
-\item{result}{S3 object of class 'AdPaik', returned by the method call 'AdPaikModel(...)'.}
+\item{result}{A fitted \code{AdPaik} object returned by \code{\link[=AdPaikModel]{AdPaikModel()}}.}
 
-\item{flag_eps}{Logical flag indicating whether to plot only the time-dependent posterior frailty estimates. Default is FALSE.}
+\item{flag_eps}{Logical. Select the interval-specific component \eqn{\epsilon_{jk}}.}
 
-\item{flag_alpha}{Logical flag indicating whether to plot only the time-independent posterior frailty estimates. Default is FALSE.}
+\item{flag_alpha}{Logical. Select the common component \eqn{\alpha_j}.}
 
-\item{xlim}{A numeric vector specifying the range for the x-axis (intervals). If NULL, default is set to the interval min-max of the time-domain, plus space for the legend.
-If flag_alpha = TRUE, the plot is produced around 1 (defaults to 0.8-1.4).}
+\item{xlim}{Horizontal limits. By default, the fitted time domain plus space for
+the legend; with \code{flag_alpha = TRUE}, defaults to \code{c(0.95, 1.05)}.}
 
-\item{ylim}{A numeric vector specifying the range for the y-axis (intervals). If NULL, default is min-max value of the posterior frailty estimate.}
+\item{ylim}{Vertical limits. Defaults to the range of the plotted values.}
 
-\item{xlab, ylab}{String giving the x and y axis name. Default values are 'Time' and 'Values'.}
+\item{xlab, ylab}{Axis labels.}
 
-\item{main}{Title of the plot. Default title is 'Posterior frailty estimates'.}
+\item{main}{Plot title.}
 
-\item{cex}{Dimension of the points used for plotting the estimates.}
+\item{cex}{Point size relative to the default.}
 
-\item{pch_type}{Numerical vector of length equal to the number of clusters in the data, giving the symbol to be used for plotting the estimates.
-Default symbol (circle, 21) is the same for all clusters.}
+\item{pch_type}{Plotting symbols, one per cluster in \code{result$ClusterCodes} order.
+Defaults to sequential symbols starting at 1.}
 
-\item{color_bg}{Numerical vector of length equal to the number of clusters in the data, giving the color to be used for plotting the symbols
-for the estimates. Default ('black') is the same for all faculties. On the other hand, the same color is used throughout the intervals for
-the same faculty.}
+\item{color_bg}{Colors, one per cluster in \code{result$ClusterCodes} order.
+Used as point fill colors for symbols supporting a fill and as legend colors.
+Defaults to black for every cluster.}
 
-\item{cex_legend}{Dimension of the symbol in the legend. Default is 0.7.}
+\item{cex_legend}{Size multiplier for the legend. Defaults to 0.7.}
 
-\item{pos_legend}{Either a numeric vector providing the x and y coordinates for the legend or
-a string specifying the legend's position (e.g., 'bottomright', 'bottom', 'bottomleft', 'left',
-'topleft', 'top', 'topright', 'right', 'center').}
+\item{pos_legend}{A legend position such as \code{"topright"}, or two numeric coordinates.}
 }
 \value{
-The plot of the posterior frailty estimates.
+Draws a plot as a side effect. Use \code{\link[=post_frailty_est]{post_frailty_est()}} to obtain the plotted values.
 }
 \description{
-This function plots the posterior frailty estimates for each group in each time interval (represented by its mid point).
-Each group's estimates are represented by a sequence of points connected by straight lines.
-The function can plot either the entire posterior frailty estimate or
-its time-independent and time-dependent components based on user-specified flags.
+Plots the posterior mean of the full frailty or a selected component for each cluster.
 }
 \details{
-Recalling the frailty structure as \eqn{Z_{jk} = \alpha_{j} + \epsilon_{jk}, \forall j,k} and the posterior
-frailty estimate as \eqn{\hat{Z}_{jk} = \hat{\alpha}_{j}/\hat{\alpha}_{max} + \hat{\epsilon}_{jk}/\hat{\epsilon}_{max}},
-this function allows plotting either the entire posterior frailty estimate \eqn{\hat{Z}_{jk}}
-or its time-independent \eqn{\frac{\hat{\alpha}_{j}}{\hat{\alpha}_{\text{max}}}} or
-time-dependent \eqn{\frac{\hat{\epsilon}_{jk}}{\hat{\epsilon}_{\text{max}}}} components.
-The user can control which components to display using the flag_eps and flag_alpha parameters.
-Only one of these flags can be set to TRUE at a time.
+Plots the same unnormalized quantities returned by \code{\link[=post_frailty_est]{post_frailty_est()}}.
+The full mean is the sum of the common and interval-specific posterior means.
+Interval-specific values are shown at interval midpoints and joined by lines.
+With \code{flag_alpha = TRUE}, the common component is shown at x = 1 for each cluster.
+Only one component flag may be \code{TRUE}. See \code{\link[=AdPaikModel]{AdPaikModel()}} for the model and
+posterior interpretation.
 }
 \examples{
-# Import data
+# A small example: six degree courses and three time intervals, with a
+# reduced search budget to keep it fast. The analysis in the paper uses all
+# courses, ten intervals, the default n_extrarun and several starts.
 data(data_dropout)
-
-# Define the variables needed for the model execution
-eps_paik <- 1e-10
-categories_range_min <- c(-8, -2, eps_paik, eps_paik, eps_paik)
-categories_range_max <- c(-eps_paik, 0.4, 1 - eps_paik, 1, 10)
-time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+data_small <- subset(data_dropout,
+                     group \%in\% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 formula <- time_to_event ~ Gender + CFUP + cluster(group)
-
-# Call the main model function
-
+time_axis <- c(1.0, 2.3, 4.3, 6.0)
+eps <- 1e-10
+categories_range_min <- c(-8, -2, eps, eps, eps)
+categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 \donttest{
-result <- AdPaikModel(formula, data_dropout, time_axis, categories_range_min, categories_range_max)
+result <- AdPaikModel(formula, data_small, time_axis,
+                      categories_range_min, categories_range_max, n_extrarun = 10)
 
 # Define variables for plotting the estimates
-pch_type <- c(21, seq(21,25,1), seq(21,25,1), seq(21,25,1))
-color_bg <- c("darkblue", rep("red", 5), rep("purple", 5), rep("green",5))
+pch_type <- c(21, 22, 23, 24, 25, 21)
+color_bg <- c("darkblue", rep("red", 5))
 
 plot_post_frailty_est(result, pch_type = pch_type, color_bg = color_bg)
  }                     
+}
+\seealso{
+\code{\link[=post_frailty_est]{post_frailty_est()}}, \code{\link[=post_frailty_confint]{post_frailty_confint()}}
 }

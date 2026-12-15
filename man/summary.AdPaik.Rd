@@ -7,13 +7,25 @@
 \method{summary}{AdPaik}(object, ...)
 }
 \arguments{
-\item{object}{An object of class \code{"AdPaik"}, returned by the main model function.}
+\item{object}{An object of class \code{"AdPaik"}, returned by \code{\link[=AdPaikModel]{AdPaikModel()}}.}
 
 \item{...}{Additional arguments (currently unused).}
 }
 \value{
-An object of class \code{"summary.AdPaik"} containing structured model summary information.
+An object of class \code{"summary.AdPaik"}, a list with the elements printed by
+\code{\link[=print.summary.AdPaik]{print.summary.AdPaik()}}: \code{call}, \code{cluster}, \code{logLik}, \code{AIC}, \code{convergence},
+\code{starts} (\code{NULL} for a single start), \code{gradient_check}, \code{parameters_info},
+\code{n_intervals}, \code{n_regressors}, \code{regressors} (estimates with standard errors in
+parentheses) and \code{se_note} (a note when standard errors are conditional on
+parameters at a bound or unavailable, otherwise \code{NULL}).
 }
 \description{
-\code{summary} method for objects of class \code{"AdPaik"}. It prepares a structured summary of the results.
+\code{summary} method for objects of class \code{"AdPaik"}. It collects the main fit
+information: log-likelihood and AIC, the stopping status of the algorithm,
+the agreement among multiple starts, the first-order optimality check
+(projected gradient, parameters at a bound and relative distance to the
+optimum), and the regression coefficients with their standard errors.
+}
+\seealso{
+\code{\link[=AdPaikModel]{AdPaikModel()}}, \code{\link[=print.AdPaik]{print.AdPaik()}}, \code{\link[=coef.AdPaik]{coef.AdPaik()}}, \code{\link[=confint.AdPaik]{confint.AdPaik()}}
 }

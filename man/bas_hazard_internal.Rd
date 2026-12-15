@@ -16,6 +16,6 @@ Numerical vector of length equal to the number of intervals of the time-domain, 
 }
 \description{
 The method computes the baseline hazard step-function in each interval of the time-domain, using the estimated parameters
-\eqn{\phi_k, \forall k}
+\eqn{\phi_k, \forall k}, returning \eqn{\exp(\hat\phi_k)} without normalization.
 }
 \keyword{internal}

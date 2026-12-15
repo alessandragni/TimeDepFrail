@@ -4,34 +4,46 @@
 \alias{survivalAdPaik}
 \title{Compute the Conditional Survival Function}
 \usage{
-survivalAdPaik(result)
+survivalAdPaik(result, time_points = result$TimeDomain[-1])
 }
 \arguments{
 \item{result}{S3 object of class 'AdPaik' containing model results.}
+
+\item{time_points}{Numerical vector of times at which the survival function is
+evaluated. Defaults to the interval endpoints of the time domain. All times
+must lie within the fitted time domain, including its boundaries; extrapolation
+outside this domain is not supported.}
 }
 \value{
 A dataset where each row corresponds to an individual unit in the dataset,
-and the columns represent the survival function values over time interval,
+and the columns represent the survival function values at the requested times,
 with the first column indicating the cluster to which the individual belongs.
 }
 \description{
 Computes the conditional survival function based on the 'Adapted Paik et al.' model's
 given the estimated coefficients and frailty effects.
 }
+\details{
+The survival function is evaluated as an explicit function of time, using the
+partial exposure \eqn{e_k(t) = \max\{0, \min(t, a_k) - a_{k-1}\}} for the interval
+containing each evaluation time. Only the elapsed part of the current interval
+contributes to the cumulative hazard.
+}
 \examples{
-# Import data
+# A small example: six degree courses and three time intervals, with a
+# reduced search budget to keep it fast. The analysis in the paper uses all
+# courses, ten intervals, the default n_extrarun and several starts.
 data(data_dropout)
-
-# Define the variables needed for the model execution
-eps_paik <- 1e-10
-categories_range_min <- c(-8, -2, eps_paik, eps_paik, eps_paik)
-categories_range_max <- c(-eps_paik, 0.4, 1 - eps_paik, 1, 10)
-time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+data_small <- subset(data_dropout,
+                     group \%in\% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 formula <- time_to_event ~ Gender + CFUP + cluster(group)
-
-# Call the main model function
+time_axis <- c(1.0, 2.3, 4.3, 6.0)
+eps <- 1e-10
+categories_range_min <- c(-8, -2, eps, eps, eps)
+categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 \donttest{
-result <- AdPaikModel(formula, data_dropout, time_axis, categories_range_min, categories_range_max)
+result <- AdPaikModel(formula, data_small, time_axis,
+                      categories_range_min, categories_range_max, n_extrarun = 10)
 
 survivalAdPaik(result)
  }  

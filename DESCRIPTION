@@ -1,7 +1,7 @@
 Package: TimeDepFrail
 Type: Package
 Title: Time Dependent Shared Frailty Cox Model
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: c(
     person("Alessandra", "Ragni", , "alessandra.ragni@polimi.it", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-3647-7340")),
@@ -12,9 +12,10 @@ Description: Fits time-dependent shared frailty Cox model (specifically the adap
 License: GPL (>= 3)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Depends: 
     R (>= 3.5.0)
 Imports:
+    parallel
 LazyData: true
 URL: https://alessandragni.github.io/TimeDepFrail/
+Config/roxygen2/version: 8.1.0

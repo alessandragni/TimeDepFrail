@@ -38,10 +38,13 @@ Therefore, if an individual failed in the time-domain, the interval in which he 
 \item{e_matrix}{Matrix of dimension (n_individuals, n_intervals) where each element contains the resolution of the temporal
 integral for that individual in that interval, thorugh the 'e_time_fun' function.}
 
-\item{h_dd}{Discretization step for the numerical approximation of the second derivative fo the loglikelihood function.}
+\item{h_dd}{Relative finite-difference step on the transformed scale; each step is
+h_dd * max(1, abs(transformed parameter)).}
 }
 \value{
-Vector of parameter standard error, of length equal to the number of model parameters.
+Numeric standard-error vector with an 'inference' attribute containing
+covariance matrices, transformed parameters, transformation indices, diagnostic status
+and the indices of the parameters held fixed at a bound.
 }
 \description{
 Function for computing the standard error of each optimal parameter, estimated through the
@@ -50,9 +53,13 @@ The procedure for the computation is based on the numerical approximation of the
 of the log-likelihood function, by the 'centered finite difference scheme' with an accuracy of the second order.
 }
 \details{
-The standard error of each parameter is computed as the inverse of the square root of the 'Information matrix', that in turn
-is computed as the opposite of the 'Hessian matrix'. Only its diagonal is built and its elements are separatey
-evaluated through a numerical approximation of the second derivative of the log-likelihood function.
+Invert the full observed information on logit(mu1), log(nu), log(gamma)
+scales, then apply the delta method. Mixed derivatives are included.
+Parameters at an optimization boundary (within 1e-5 * max(1, abs(parameter))) are
+held fixed at their bound values: the information of the remaining parameters is
+inverted, giving standard errors conditional on the boundary values, and the boundary
+parameters get NA with a diagnostic warning. If that information is
+non-positive-definite or numerically singular, all standard errors are NA.
 
 The function requires the optimal parameter vector and other parameters-related variables, to check:
 \itemize{

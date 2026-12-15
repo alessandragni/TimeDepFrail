@@ -7,14 +7,15 @@
 plot_bas_hazard(
   result,
   xlim = c(min(result$TimeDomain), max(result$TimeDomain)),
-  ylim = c(0, max(result$BaselineHazard)),
+  ylim = NULL,
   xlab = "Time",
   ylab = "Values",
   main = "Baseline hazard step-function",
   color = "black",
   pch = 21,
   bg = "black",
-  cex_points = 0.7
+  cex_points = 0.7,
+  normalize = FALSE
 )
 }
 \arguments{
@@ -22,7 +23,8 @@ plot_bas_hazard(
 
 \item{xlim}{A numeric vector specifying the x-axis limits. Default is set to the interval min-max of the time-domain.}
 
-\item{ylim}{A numeric vector specifying the y-axis limits. Default is 0 to the maximum value of the baseline hazard.}
+\item{ylim}{A numeric vector specifying the y-axis limits. If NULL, use 0 to
+the maximum of the plotted values, after optional normalization.}
 
 \item{xlab, ylab}{String giving the x and y axis name. Default values are 'x' and 'y'.}
 
@@ -35,9 +37,13 @@ plot_bas_hazard(
 \item{bg}{Color for the boundary symbols. Default matches the plot color ('black').}
 
 \item{cex_points}{Size of the boundary symbols. Default is 0.7.}
+
+\item{normalize}{Logical. Plot a shape with unit integral over the fitted
+time domain instead of the fitted baseline hazard. Defaults to FALSE.}
 }
 \value{
-Plot of the baseline hazard step-function and value of the function in each interval.
+Draws the baseline hazard step-function and invisibly returns its
+plotted values in each interval.
 }
 \description{
 This function plots the baseline hazard step-function based on the estimated parameters from the Adapted Paik et al.'s model.
@@ -46,21 +52,24 @@ This function plots the baseline hazard step-function based on the estimated par
 The function plots a horizontal segment for each interval of the time domain, representing the baseline hazard.
 The boundaries of each segment are marked with colored dots, and subsequent segments are intentionally left unconnected
 to reflect the discrete nature of the intervals.
+By default, the heights are the fitted hazards \eqn{\exp(\hat\phi_k)}.
+Set \code{normalize = TRUE} to plot a shape with unit integral instead.
 }
 \examples{
-# Import data
+# A small example: six degree courses and three time intervals, with a
+# reduced search budget to keep it fast. The analysis in the paper uses all
+# courses, ten intervals, the default n_extrarun and several starts.
 data(data_dropout)
-
-# Define the variables needed for the model execution
-eps_paik <- 1e-10
-categories_range_min <- c(-8, -2, eps_paik, eps_paik, eps_paik)
-categories_range_max <- c(-eps_paik, 0.4, 1 - eps_paik, 1, 10)
-time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+data_small <- subset(data_dropout,
+                     group \%in\% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 formula <- time_to_event ~ Gender + CFUP + cluster(group)
-
+time_axis <- c(1.0, 2.3, 4.3, 6.0)
+eps <- 1e-10
+categories_range_min <- c(-8, -2, eps, eps, eps)
+categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 \donttest{
-# Call the main model function
-result <- AdPaikModel(formula, data_dropout, time_axis, categories_range_min, categories_range_max)
+result <- AdPaikModel(formula, data_small, time_axis,
+                      categories_range_min, categories_range_max, n_extrarun = 10)
 
 plot_bas_hazard(result)
 }

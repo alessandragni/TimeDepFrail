@@ -7,13 +7,16 @@
 \method{print}{AdPaik}(x, ...)
 }
 \arguments{
-\item{x}{An object of class \code{AdPaik}.}
+\item{x}{An object of class \code{AdPaik}, returned by \code{\link[=AdPaikModel]{AdPaikModel()}}.}
 
 \item{...}{Additional arguments (not used).}
 }
 \value{
-Prints a summary of the \code{AdPaik} object and returns it invisibly.
+Prints the fitted model and returns \code{x} invisibly.
 }
 \description{
-This function prints a summary of the optimal parameters estimated in an AdPaik object.
+Prints the model structure and a table with all estimated parameters, their
+standard errors and 95\% confidence limits, followed by the first-order
+optimality check. Parameters are labelled \code{phi_k}, the regressor names, \code{mu1},
+\code{nu} and \code{gamma_k}. Use \code{\link[=summary.AdPaik]{summary.AdPaik()}} for a compact overview.
 }

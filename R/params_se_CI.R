@@ -8,9 +8,13 @@
 #' of the log-likelihood function, by the 'centered finite difference scheme' with an accuracy of the second order.
 #'
 #' @details
-#' The standard error of each parameter is computed as the inverse of the square root of the 'Information matrix', that in turn
-#' is computed as the opposite of the 'Hessian matrix'. Only its diagonal is built and its elements are separatey
-#' evaluated through a numerical approximation of the second derivative of the log-likelihood function.
+#' Invert the full observed information on logit(mu1), log(nu), log(gamma)
+#' scales, then apply the delta method. Mixed derivatives are included.
+#' Parameters at an optimization boundary (within 1e-5 * max(1, abs(parameter))) are
+#' held fixed at their bound values: the information of the remaining parameters is
+#' inverted, giving standard errors conditional on the boundary values, and the boundary
+#' parameters get NA with a diagnostic warning. If that information is
+#' non-positive-definite or numerically singular, all standard errors are NA.
 #'
 #' The function requires the optimal parameter vector and other parameters-related variables, to check:
 #' - the right numerosity of the parameter vector
@@ -29,68 +33,104 @@
 #' Therefore, if an individual failed in the time-domain, the interval in which he failed will have value (1) and the others (0).
 #' @param e_matrix Matrix of dimension (n_individuals, n_intervals) where each element contains the resolution of the temporal
 #' integral for that individual in that interval, thorugh the 'e_time_fun' function.
-#' @param h_dd Discretization step for the numerical approximation of the second derivative fo the loglikelihood function.
+#' @param h_dd Relative finite-difference step on the transformed scale; each step is
+#' h_dd * max(1, abs(transformed parameter)).
 #'
-#' @return Vector of parameter standard error, of length equal to the number of model parameters.
+#' @return Numeric standard-error vector with an 'inference' attribute containing
+#' covariance matrices, transformed parameters, transformation indices, diagnostic status
+#' and the indices of the parameters held fixed at a bound.
 #' 
 #' @keywords internal
 
 params_se <- function(optimal_params, params_range_min, params_range_max,
                       dataset, centre, time_axis, dropout_matrix, e_matrix, h_dd){
-  
-  # Extract information from input variables
-  n_params <- length(optimal_params)
-  n_intervals <- length(time_axis) - 1
-  n_regressors <- dim(dataset)[2]
-  
-  # Initialize parameters standard error vector
-  se <- rep(0, n_params)
-  
-  # Initialize information and hessian element
-  information_element <- hessian_element <- 0
-  
-  # Compute parameters se
-  for(p in 1:n_params){
-    # Store current parameter value and saved its updated value
-    value <- optimal_params[p]
-    value_plus_h <- value + h_dd
-    value_minus_h <- value - h_dd
-    if(value_plus_h > params_range_max[p])
-      values_plus_h <- params_range_max[p]
-    else if(value_minus_h < params_range_min[p])
-      value_minus_h <- params_range_min[p]
-    
-    # Store original optimal parameters
-    params_plus  <- optimal_params
-    params_minus <- optimal_params
-    
-    # Update current parameters value
-    params_plus[p] <- value_plus_h
-    params_minus[p] <- value_minus_h
-    
-    # Compute log-likelihood function in new values and current value
-    ll_eval <- ll_AdPaik_eval(optimal_params, dataset, centre, time_axis, dropout_matrix, e_matrix)
-    ll_eval_plus <- ll_AdPaik_eval(params_plus, dataset, centre, time_axis, dropout_matrix, e_matrix)
-    ll_eval_minus <- ll_AdPaik_eval(params_minus, dataset, centre, time_axis, dropout_matrix, e_matrix)
-    
-    # Approximate the second derivative of the log-likelihood function
-    hessian_element <- (ll_eval_plus + ll_eval_minus - 2*ll_eval)/(h_dd * h_dd)
-    
-    if((hessian_element == Inf) || (hessian_element == -Inf)){
-      #information_element <- hessian_element
-      se[p] <- 1e-4
+
+  n <- length(optimal_params)
+  mu_index <- length(time_axis) - 1L + ncol(dataset) + 1L
+  positive <- seq.int(mu_index + 1L, n)
+  if (length(h_dd) != 1L || !is.finite(h_dd) || h_dd <= 0)
+    stop("'h_dd' must be a finite positive number.")
+  if (any(!is.finite(optimal_params)) || optimal_params[mu_index] <= 0 ||
+      optimal_params[mu_index] >= 1 || any(optimal_params[positive] <= 0))
+    stop("Parameter inference requires 0 < mu1 < 1 and positive nu and gamma.")
+
+  q <- optimal_params
+  q[mu_index] <- stats::qlogis(q[mu_index])
+  q[positive] <- log(q[positive])
+  loglik_q <- function(q) {
+    p <- q
+    p[mu_index] <- stats::plogis(q[mu_index])
+    p[positive] <- exp(q[positive])
+    ll_AdPaik_eval(p, dataset, centre, time_axis, dropout_matrix, e_matrix)
+  }
+  # Parameters at an optimization bound are held fixed: the observed information
+  # of the remaining parameters gives their covariance conditional on the bound values.
+  bounds <- near_bounds(optimal_params, params_range_min, params_range_max)
+  fixed <- sort(c(bounds$lower, bounds$upper))
+  free <- setdiff(seq_len(n), fixed)
+  covariance_q <- matrix(NA_real_, n, n)
+  if (length(free)) {
+    loglik_free <- function(q_free) {
+      q_full <- q
+      q_full[free] <- q_free
+      loglik_q(q_full)
     }
-    else{
-      # Compute the information element from the hessian
-      information_element <- - hessian_element
-      
-      # Compute standard error of the parameter
-      se[p] <- 1/sqrt(information_element)
+    info <- frailty_information(loglik_free, q[free], h_dd * pmax(1, abs(q[free])))
+    covariance_q[free, free] <- info$covariance
+    status <- info$status
+  } else {
+    status <- "all estimates at or near an optimization boundary"
+  }
+  if (length(fixed)) {
+    fixed_note <- paste0("parameters at or near an optimization boundary (parameter indices: ",
+                         paste(fixed, collapse = ", "), ")")
+    status <- if (status == "ok") paste("conditional on", fixed_note)
+              else paste0(status, ", after fixing ", fixed_note)
+  }
+  info <- list(covariance = covariance_q, status = status)
+  jacobian <- rep(1, n)
+  jacobian[mu_index] <- optimal_params[mu_index] * (1 - optimal_params[mu_index])
+  jacobian[positive] <- optimal_params[positive]
+  covariance <- info$covariance * outer(jacobian, jacobian)
+  se <- sqrt(diag(covariance))
+  attr(se, "inference") <- list(covariance = covariance,
+    covariance_q = info$covariance, q = q, mu_index = mu_index,
+    positive = positive, status = info$status, fixed = fixed)
+  if (startsWith(info$status, "conditional on"))
+    warning(paste0("Parameter standard errors and Wald intervals are ", info$status,
+                   ". These parameters are treated as known and have NA standard errors; ",
+                   "the reported uncertainty ignores their estimation."),
+            call. = FALSE)
+  else if (info$status != "ok")
+    warning(paste0("Parameter standard errors and Wald intervals unavailable: ",
+                   info$status, ". Returning NA; inspect convergence, parameter bounds, and identifiability."),
+            call. = FALSE)
+  se
+}
+
+# Full centered finite-difference Hessian, including mixed derivatives.
+frailty_information <- function(loglik, q, h) {
+  n <- length(q)
+  hessian <- matrix(0, n, n)
+  value <- loglik(q)
+  for (i in seq_len(n)) {
+    ei <- numeric(n); ei[i] <- h[i]
+    hessian[i, i] <- (loglik(q + ei) - 2 * value + loglik(q - ei)) / h[i]^2
+    if (i > 1L) for (j in seq_len(i - 1L)) {
+      ej <- numeric(n); ej[j] <- h[j]
+      hessian[i, j] <- hessian[j, i] <-
+        (loglik(q + ei + ej) - loglik(q + ei - ej) -
+           loglik(q - ei + ej) + loglik(q - ei - ej)) / (4 * h[i] * h[j])
     }
   }
-  
-  # Return the entire vector of parameter standard error
-  return (se)
+  fail <- function(status) list(covariance = matrix(NA_real_, n, n), status = status)
+  if (any(!is.finite(hessian))) return(fail("non-finite observed information"))
+  information <- -hessian
+  factor <- tryCatch(chol(information), error = function(e) NULL)
+  if (is.null(factor)) return(fail("observed information is not positive definite"))
+  if (rcond(information) < sqrt(.Machine$double.eps))
+    return(fail("observed information is numerically singular"))
+  list(covariance = chol2inv(factor), status = "ok")
 }
 
 #-------------------------------------------------------------------------------
@@ -105,6 +145,8 @@ params_se <- function(optimal_params, params_range_min, params_range_max,
 #' @param optimal_params Numerical vector of optimal estimated parameters. Its length is equal to the number of model parameters.
 #' @param se_params Numerical vector containing the standard error associated to each estimated parameter.
 #' @param level A numeric value representing the confidence level.
+#' @param inference Optional inference metadata returned by params_se. When supplied,
+#' constrained-parameter intervals are computed on log/logit scales and transformed back.
 #'
 #' @return A S3  object of class 'ParametersCI', composed of two numerical vector of length equal to the number of model parameters:
 #' - ParamsCI_left: left confidence interval for each parameter
@@ -112,14 +154,14 @@ params_se <- function(optimal_params, params_range_min, params_range_max,
 #' 
 #' @keywords internal
 
-params_CI <- function(optimal_params, se_params, level){
+params_CI <- function(optimal_params, se_params, level, inference = NULL){
   
   # Check both input variables have the same dimension
   if(length(optimal_params) != length(se_params))
     stop("'optimal_params' and 'se_params' have different length.")
   
   # Check level
-  if(level>1 || level<0)
+  if(length(level) != 1L || !is.finite(level) || level >= 1 || level <= 0)
     stop("'level' should be between 0 and 1")
   
   # Extract information from input variables
@@ -136,6 +178,18 @@ params_CI <- function(optimal_params, se_params, level){
     params_CI_right[p] <- optimal_params[p] + z_critical * se_params[p]
   }
   
+  if (!is.null(inference)) {
+    radius <- z_critical * sqrt(diag(inference$covariance_q))
+    left_q <- inference$q - radius
+    right_q <- inference$q + radius
+    mu <- inference$mu_index
+    positive <- inference$positive
+    params_CI_left[mu] <- stats::plogis(left_q[mu])
+    params_CI_right[mu] <- stats::plogis(right_q[mu])
+    params_CI_left[positive] <- exp(left_q[positive])
+    params_CI_right[positive] <- exp(right_q[positive])
+  }
+
   params_CI <- list("ParamsCI_left" = params_CI_left,
                     "ParamsCI_right" = params_CI_right)
   class(params_CI) <- "ParametersCI"

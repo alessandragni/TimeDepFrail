@@ -13,9 +13,10 @@
 #' @format A data frame with 4448 rows and 4 columns:
 #' \describe{
 #'   \item{Gender}{Categorical covariate (Male or Female).}
-#'   \item{CFUP}{Standardized numerical covariate indicating the number of credits \ passed by the students by the end of the first semester.}
-#'   \item{time_to_event}{Time (in semesters) at which a student decides to leave the university. \ A value greater than 6.0 indicates the student did not drop out during the follow-up (e.g. 6.1 semesters)}
+#'   \item{CFUP}{Standardized numerical covariate indicating the number of credits passed by the students by the end of the first semester.}
+#'   \item{time_to_event}{Event time in semesters, or 6.1 for administrative censoring at 6. With a time axis ending at 6, values equal to 6 are also treated as censored because the final interval excludes its right endpoint.}
 #'   \item{group}{Categorical variable indicating the student's course of study, with 16 different levels from CosA, CosB, ... , CosP.}
 #' }
+#' @seealso [AdPaikModel()] for event and censoring conventions.
 #' @source Data for demonstration purposes.
 "data_dropout"

@@ -2,7 +2,7 @@
 % Please edit documentation in R/AdPaikModel.R
 \name{AdPaik_1D}
 \alias{AdPaik_1D}
-\title{One-Dimensional Analysis of log-Likelihood Function}
+\title{Inspect a One-Dimensional Log-Likelihood Slice}
 \usage{
 AdPaik_1D(
   formula,
@@ -25,111 +25,109 @@ AdPaik_1D(
 )
 }
 \arguments{
-\item{formula}{Formula object indicating the response variable, the covariates and the cluster variable.}
+\item{formula}{An additive formula such as \code{time ~ x1 + x2 + cluster(group)}.
+Use column names for the response and covariates, with one \code{cluster()} term,
+anywhere on the right-hand side, and at least one covariate. Interactions, inline transformations,
+and \code{Surv()} responses are not supported. The numeric response encodes events
+and administrative censoring as described in the Observation times and censoring
+section of \code{\link[=AdPaikModel]{AdPaikModel()}}.}
 
-\item{data}{Dataset in which the variables of the formula object are located.}
+\item{data}{A data frame, or a matrix with named columns, containing the formula
+variables. Supply complete observations; times and numeric covariates must be finite.
+Characters use the first alphabetical level as reference; factors use the first
+observed level in their supplied level order. Unused levels are dropped, and
+ordered factors also use dummy contrasts. No separate intercept is fitted.}
 
-\item{time_axis}{Partitioned time-domain.}
+\item{time_axis}{Strictly increasing, non-negative finite cut-points of length
+\eqn{L+1}, defining \eqn{L} intervals. Each interval includes its left endpoint
+and excludes its right endpoint. The last cut-point is the common administrative
+censoring time; a response equal to or beyond it contributes exposure but no event.}
 
-\item{index_param_to_vary}{Index of the parameter, in the parameter vector, with respect to which the log-likelihood function
-is maximized in a one-dimensional way. The index s provided to identify the parameter under consideration inside the vector, avoiding
-providing its name or value.}
+\item{index_param_to_vary}{Position in the full parameter vector, ordered as
+baseline log-hazards, regression coefficients, \eqn{\mu_1}, \eqn{\nu}, then
+interval-specific \eqn{\gamma_k}. The block lengths are \eqn{(L,R,1,1,L)}.}
 
-\item{flag_optimal_params}{Are the other parameters extracted from the optimal vector of parameters? If so, the flag should be equal to TRUE.
-Otherwise, the flag is equal to FALSE.}
+\item{flag_optimal_params}{Logical. Hold the other parameters at \code{optimal_params}
+if \code{TRUE}; otherwise draw them within their bounds for each iteration.}
 
-\item{optimal_params}{Vector of optimal parameters, determined through an entire multi-dimensional maximization
-of the log-likelihood function. The default value (NULL) indicates that no vector is provided
-and the parameters are randomly extracted in their range.}
+\item{optimal_params}{Parameter vector, typically \code{result$OptimalParameters}
+from \code{\link[=AdPaikModel]{AdPaikModel()}}. Required when \code{flag_optimal_params = TRUE}; use \code{NULL} otherwise.}
 
-\item{categories_range_min}{Vector containing the minimum value assumed by each parameter category.}
+\item{categories_range_min, categories_range_max}{Numeric vectors of length five
+giving finite lower and upper search bounds in this order:
+baseline log-hazards, regression coefficients, \eqn{\mu_1}, \eqn{\nu}, and
+\eqn{\gamma_k}. Each bound applies to every parameter in its category.
+Choose lower bounds below the corresponding upper bounds, keep the entire
+\eqn{\mu_1} range strictly inside \eqn{(0,1)}, and use strictly positive bounds
+for \eqn{\nu} and \eqn{\gamma_k}. Baseline bounds are on the log-hazard scale.}
 
-\item{categories_range_max}{Vector containing the maximum value assumed by each parameter category.}
+\item{n_iter}{Number of slices to examine. Defaults to 5.}
 
-\item{n_iter}{Number of times the one-dimensional analysis with respect to the indicated parameter must be executed.
-Default value is 5. See details for more information.}
+\item{tol_optimize}{Tolerance passed to \code{\link[stats:optimize]{stats::optimize()}} for each
+one-dimensional maximization.}
 
-\item{tol_optimize}{Tolerance used in the optimize R function for the one-dimensional optimization
-of the log-likelihood function.}
+\item{flag_plot}{Logical. Draw each slice if \code{TRUE}.}
 
-\item{flag_plot}{Logical value for plotting the trend of the log-likelihood function with respect to the parameter under consideration.
-A plot for each iteration (n_iter) is reported. Defaults to FALSE.
-Be careful that if the optimal parameters are provided, then the trend may be always the same and therefore it may be sufficient to
-set n_iter = 1. On the other hand, if optimal parameters are not provided, then it is recommended to impose a higher n_iter.}
+\item{n_points}{Number of interior evaluation points for each plot.}
 
-\item{n_points}{Number of internal points in which the log-likelihood function must be evaluated, to
-plot it.}
+\item{cex, cex_max}{Point sizes for the slice and its selected maximum.}
 
-\item{cex}{Dimension of the points in the plot.}
+\item{color_bg, color_max_bg}{Point fill colors for the slice and its selected maximum.}
 
-\item{cex_max}{Dimension of the optimal point in the plot.}
-
-\item{color_bg}{Color used in the plot for the points.}
-
-\item{color_max_bg}{Color used for the optimal point in the plot.}
-
-\item{pch}{Shape to be used for the points.}
+\item{pch}{Plotting symbol.}
 }
 \value{
-If the flag for the plot has been activated, the function returns both the plot of the one-dimensional log-likelihood function and
-a class S3 object. Otherwise, only a S3 object of class 'AdPaik_1D'.
-This class object is composed of:
-\itemize{
-\item numerical vector of length @n_iter containing the optimal estimated parameter.
-\item numerical vector of length @n_iter containing the associated one-dimensional optimized log-likelihood value
-}
+An \code{AdPaik_1D} object containing \code{EstimatedParameter} and
+\code{OptimizedLoglikelihood}, numeric vectors of length \code{n_iter}.
+Plots are produced as a side effect when \code{flag_plot = TRUE}.
 }
 \description{
-Function for studying the log-likelihood function from the point of view of a single parameter and, therefore,
-in a single direction.
-It performs both the optimization of the log-likelihood with respect to this parameter and the
-evaluation of the log-likelihood in several samples of the same parameter, while the other parameters can assume a constant assigned value or
-can vary in their range.
+Maximizes the log-likelihood over one parameter while holding the others fixed,
+and optionally plots the resulting slice.
 }
 \details{
-The one-dimensional analysis of the log-likelihood function can be performed in two ways, with two different aims and results:
-\itemize{
-\item Keeping fixed the other parameters (all the parameters in the vector, except for the one under consideration) to their optimal
-value (flag_optimal_params = TRUE), determined through the multi-dimensional optimization. In this way, the optimized value of the parameter
-coincides with the one get with the general and global approach and, therefore, there is no need to repeat this procedure several times (n_iter = 1).
-However, this approach is really useful if we want to check the trend the log-likelihood function and to observe if it increases, decreases or
-is constant.
-\item Letting the other parameters vary in their range (flag_optimal_params = FALSE). The optimized parameter value will always assume a different
-value, because it depends on the value of the other parameters, and it is suggested to repeat the procedure several times (n_iter \eqn{\geq} 5),
-so that it is possible to identify a precise existence region for such parameter
-}
+With \code{flag_optimal_params = TRUE}, the other parameters are fixed at
+\code{optimal_params}; use \code{n_iter = 1} because repeated calls examine the same slice.
+Otherwise, each iteration draws a new vector uniformly within the supplied
+bounds and fixes the other parameters at those values. Use \code{set.seed()} to
+reproduce the random draws.
+
+These are likelihood slices, not profile likelihoods: the other parameters are
+not reoptimized at each point. A slice can reveal local shape or suggest that
+the fitted point needs further optimization, but it does not establish a global
+maximum or a confidence interval. Its maximizer need not coincide with the
+parameter returned by the multidimensional search.
 }
 \examples{
-# Consider the 'Academic Dropout dataset'
+# A small example: six degree courses and three time intervals, with a
+# reduced search budget to keep it fast.
 data(data_dropout)
-# Define the variables needed for the model execution
+data_small <- subset(data_dropout,
+                     group \%in\% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 formula <- time_to_event ~ Gender + CFUP + cluster(group)
-time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+time_axis <- c(1.0, 2.3, 4.3, 6.0)
 eps <- 1e-10
-\donttest{
-# Identify a parameter existence range
 categories_range_min <- c(-8, -2, eps, eps, eps)
 categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
-index_param_to_vary <- 1
-analysis_1D_opt <- AdPaik_1D(formula, data_dropout,
-                             time_axis, index_param_to_vary, 
-                             flag_optimal_params = FALSE, 
-                             optimal_params = NULL,
-                             flag_plot = TRUE,
-                             categories_range_min, categories_range_max, 
-                             n_iter = 5)
+\donttest{
+# Identify a parameter existence range: the first baseline log-hazard,
+# with the other parameters drawn at random
+analysis_1D <- AdPaik_1D(formula, data_small, time_axis,
+                         index_param_to_vary = 1,
+                         flag_optimal_params = FALSE, optimal_params = NULL,
+                         flag_plot = TRUE,
+                         categories_range_min, categories_range_max, n_iter = 5)
 
-
-# or Study the log-likelihood behaviour
-categories_range_min <- c(-8, -2, eps, eps, eps)
-categories_range_max <- c(-eps, 0.4, 1 - eps, 1, 10)
-index_param_to_vary <- 14
-# Call the main model
-result <- AdPaikModel(formula, data_dropout, time_axis,
-                      categories_range_min, categories_range_max)
-analysis_1D_opt <- AdPaik_1D(formula, data_dropout, time_axis,
-                             index_param_to_vary, flag_optimal_params = TRUE, 
-                             flag_plot = TRUE, optimal_params = result$OptimalParameters,
-                             categories_range_min, categories_range_max, n_iter = 1)
+# Or study the log-likelihood in nu (parameter 7 with three intervals and
+# two regressors), with the other parameters at the fitted values
+result <- AdPaikModel(formula, data_small, time_axis,
+                      categories_range_min, categories_range_max, n_extrarun = 10)
+analysis_1D <- AdPaik_1D(formula, data_small, time_axis,
+                         index_param_to_vary = 7, flag_optimal_params = TRUE,
+                         flag_plot = TRUE, optimal_params = result$OptimalParameters,
+                         categories_range_min, categories_range_max, n_iter = 1)
 }
+}
+\seealso{
+\code{\link[=AdPaikModel]{AdPaikModel()}}
 }
