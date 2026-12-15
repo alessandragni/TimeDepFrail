@@ -203,5 +203,5 @@ range of parameters and analysis of the 1D log-likelihood is available,
 
 ## Authors and maintainers of the code
 
-Alessandra Ragni (<alessandra.ragni@unibocconi.it>), Giulia Romani,
-Chiara Masci (<chiara.masci@unimi.it>).
+Alessandra Ragni (<alessandra.ragni@polimi.it>), Giulia Romani, Chiara
+Masci (<chiara.masci@unimi.it>).

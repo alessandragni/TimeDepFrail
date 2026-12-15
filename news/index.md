@@ -43,9 +43,6 @@
   intervals.
 - Use consistent categorical contrasts during fitting and survival
   prediction.
-- Add tests for likelihood and posterior calculations, parameter
-  inference, optimization diagnostics, multiple starts, boundary flips,
-  categorical covariates, and survival outputs.
 - Correct example regression bounds and the documented return value of
   [`post_frailty_confint()`](https://alessandragni.github.io/TimeDepFrail/reference/post_frailty_confint.md).
 
