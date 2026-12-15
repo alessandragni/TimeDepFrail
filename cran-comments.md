@@ -34,5 +34,3 @@ There are currently no reverse dependencies on CRAN.
   reduced search budget. Each takes a few seconds, but they are wrapped in
   `\donttest{}` because they may exceed 5 seconds on slower machines; with
   `--run-donttest` they take about one minute of CPU time in total.
-* The multi-start tests use at most two cores, through `parallel::mclapply()`,
-  and run sequentially on Windows.
