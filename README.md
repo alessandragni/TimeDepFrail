@@ -4,7 +4,7 @@ TimeDepFrail is an R package for fitting and analyzing Time-Dependent Shared Fra
 These models extend the traditional Shared (Gamma) Frailty Cox Models by incorporating a time-dependent frailty component, 
 making it a robust tool for studying how unexplained heterogeneity in data evolves over time.
 
-This package implements the methods discussed in "Centre-Effect on Survival After Bone Marrow Transplantation: Application of Time-Dependent Frailty Models" by C.M. Wintrebert et al. (2004).
+This package implements the method discussed in "Centre-Effect on Survival After Bone Marrow Transplantation: Application of Time-Dependent Frailty Models" by C.M. Wintrebert et al. (2004).
 
 
 ## Installation
@@ -23,7 +23,8 @@ devtools::install_github("alessandragni/TimeDepFrail")
 
 ## Dataset `data_dropout`
 The `data_dropout` dataset is used to exemplify the package. 
-It tracks the academic progress of students enrolled in 2012 over three academic years (six semesters). This dataset aims to explore the factors leading to student dropout.
+It tracks the academic progress of students enrolled in 2012 over three academic years (six semesters). 
+This dataset aims to explore the factors leading to student dropout.
 
 The dataset is composed of four variables:
 
@@ -39,10 +40,11 @@ Students are followed for a maximum of 6 semesters (3 academic years), from the 
 To fit a Time-Dependent Shared Frailty model, the following elements are required:
 
 - data as `data.frame`, e.g. `data_dropout`
+- Censoring: only administrative censoring at the end of follow-up is supported, and no status variable is used. Units that do not experience the event must have a time larger than the last point of `time_axis` (e.g., 6.1 in `data_dropout`, where the follow-up ends at 6). Since the last interval is right-open, a time equal to the last point is also treated as censored.
 - `time_axis` vector: The time intervals for which the model is applied. For example, in the `data_dropout` dataset, no events occur in the first semester, so the `time_axis` starts at the end of the first semester (t = 1) and ends at the end of the third year (t = 6).
 - `categories_range_min` and `categories_range_max` vectors: Provide minimum (`categories_range_min`) and maximum (`categories_range_max`) bounds for each parameter category to constrain the optimization.
 - Categorical covariates can be characters or factors. Characters use the first alphabetical level as reference; factors respect their level order and drop unused levels. Ordered factors also use dummy contrasts.
-- `formula` object: Specify the relationship between time-to-event, covariates, and group. For the clustering variable (`group`), it must be provided as `cluster(group)` in the formula.
+- `formula` object: the time-to-event variable on the left-hand side; the covariates and the clustering variable, given as `cluster(group)`, on the right-hand side, in any order. At least one covariate is required. Covariates must be column names of the data: transformations and interactions are not supported, so create them as new columns before fitting.
 
 Once these elements are prepared, you can call the model using the `AdPaikModel()` function:
 
@@ -61,12 +63,13 @@ result <- AdPaikModel(formula, data_dropout, time_axis,
 summary(result)
 ```
 
+With the full dataset and ten intervals, this single-start fit takes about 4 minutes on a recent laptop. The examples in the help pages (e.g., `?AdPaikModel`) fit a smaller version of the model, on six groups and three intervals, in a few seconds.
+
 The log-likelihood is maximized by a coordinate-wise search, one parameter at a time, followed by a *boundary flip* step for the interval-specific frailty parameters that end at a bound of their range. The search can be repeated from several starting points with the arguments `n_starts` and `n_cores` (e.g., `n_starts = 37, n_cores = 9`): further starts keep the baseline and regression parameters of the best fit and redraw the frailty parameters, and they run in parallel where forking is available (not on Windows). The results are reproducible after `set.seed()`, and the log-likelihood, number of runs and status of each start are stored in `result$Starts`.
 
-The full paper analysis is maintained separately from the installed package, in
-`Examples/ReplicationCode.R` in the [source repository](https://github.com/alessandragni/TimeDepFrail).
-Use replication materials matching the installed package version: the revised
-paper analysis requires version 0.2.0.
+The package is described in the accompanying paper, available on arXiv:
+A. Ragni, G. Romani and C. Masci, *TimeDepFrail: Time-Dependent Shared Frailty Cox Models in R*, [arXiv:2501.12718](https://arxiv.org/abs/2501.12718).
+The code reproducing the analyses of the paper is in `Examples/ReplicationCode.R` and requires version 0.2.0 or later.
 
 Additionally, for guidance on selecting model parameters such as `time_axis`, `categories_range_min` and `categories_range_max`, 
 we recommend basing these choices on insights gained after fitting a Time-Unvarying Shared Frailty model. 
@@ -96,6 +99,6 @@ Furthermore, also a support function suitable for the choice of the range of par
 
 
 ## Authors and maintainers of the code
-Alessandra Ragni (alessandra.ragni@polimi.it),
-Giulia Romani (giulia.romani@mail.polimi.it),
-Chiara Masci (chiara.masci@polimi.it).
+Alessandra Ragni (alessandra.ragni@unibocconi.it),
+Giulia Romani,
+Chiara Masci (chiara.masci@unimi.it).

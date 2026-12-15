@@ -12,6 +12,12 @@ Other changes include standard errors from the full observed information
 matrix, first-order optimality diagnostics, an optional multi-start fit and
 stricter input checks. The full list is in NEWS.md.
 
+## Change of maintainer address
+
+The maintainer's email address has changed from alessandra.ragni@polimi.it to
+alessandra.ragni@unibocconi.it, following a change of affiliation. The
+maintainer is unchanged; the change can be confirmed from the previous address.
+
 ## Test environments
 
 * local macOS 26.6 (aarch64), R 4.6.1
