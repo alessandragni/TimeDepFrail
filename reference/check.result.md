@@ -69,8 +69,9 @@ The output of the model call 'AdPaikModel(...)' is a S3 object of class
   related to the model fitting and output. The smaller it is, the less
   loss of information and the better model accuracy.
 
-- Status: Logical value. Does the model reach convergence? If so, the
-  variable is TRUE, otherwise FALSE.
+- Status: Logical value. TRUE if the log-likelihood stopping tolerance
+  is met; FALSE if the run limit is reached first. This does not
+  establish stationarity or a global optimum.
 
 - NRun: Number of runs necessary to reach convergence. If the model does
   not reach convergence, such number is equal to the maximum number of
@@ -112,7 +113,7 @@ and it is composed of three elements:
 
 The object of class 'PFV.AdPaik' contains the Posterior Frailty
 Variances computed as indicated in the reference papaer and it is
-composed of three elements:
+composed of four elements:
 
 - 'alphaVar': posterior frailty variance for \\\alpha_j, \forall j\\. It
   is a vector of length equal to the number of groups/centres.
@@ -122,3 +123,6 @@ composed of three elements:
 
 - 'ZVar': posterior frailty variance for \\Z\_{jk} = \alpha_j +
   \epsilon\_{jk}, \forall j,k\\. Matrix of dimension (N, L).
+
+- 'alphaEpsCov': posterior covariance between \\\alpha_j\\ and
+  \\\epsilon\_{jk}, \forall j,k\\. Matrix of dimension (N, L).

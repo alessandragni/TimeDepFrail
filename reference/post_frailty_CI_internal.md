@@ -6,13 +6,7 @@ frailty estimates \\\hat{Z}\_{jk}\\.
 ## Usage
 
 ``` r
-post_frailty_CI_internal(
-  post_frailty_est,
-  post_frailty_est_var,
-  n_centres,
-  n_intervals,
-  level
-)
+post_frailty_CI_internal(post_frailty_est, n_centres, n_intervals, level)
 ```
 
 ## Arguments
@@ -20,10 +14,6 @@ post_frailty_CI_internal(
 - post_frailty_est:
 
   Posterior frailty estimates list.
-
-- post_frailty_est_var:
-
-  Posterior frailty variance list.
 
 - n_centres:
 

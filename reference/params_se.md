@@ -71,21 +71,26 @@ params_se(
 
 - h_dd:
 
-  Discretization step for the numerical approximation of the second
-  derivative fo the loglikelihood function.
+  Relative finite-difference step on the transformed scale; each step is
+  h_dd \* max(1, abs(transformed parameter)).
 
 ## Value
 
-Vector of parameter standard error, of length equal to the number of
-model parameters.
+Numeric standard-error vector with an 'inference' attribute containing
+covariance matrices, transformed parameters, transformation indices,
+diagnostic status and the indices of the parameters held fixed at a
+bound.
 
 ## Details
 
-The standard error of each parameter is computed as the inverse of the
-square root of the 'Information matrix', that in turn is computed as the
-opposite of the 'Hessian matrix'. Only its diagonal is built and its
-elements are separatey evaluated through a numerical approximation of
-the second derivative of the log-likelihood function.
+Invert the full observed information on logit(mu1), log(nu), log(gamma)
+scales, then apply the delta method. Mixed derivatives are included.
+Parameters at an optimization boundary (within 1e-5 \* max(1,
+abs(parameter))) are held fixed at their bound values: the information
+of the remaining parameters is inverted, giving standard errors
+conditional on the boundary values, and the boundary parameters get NA
+with a diagnostic warning. If that information is non-positive-definite
+or numerically singular, all standard errors are NA.
 
 The function requires the optimal parameter vector and other
 parameters-related variables, to check:

@@ -1,7 +1,11 @@
 # Print method for AdPaik objects
 
-This function prints a summary of the optimal parameters estimated in an
-AdPaik object.
+Prints the model structure and a table with all estimated parameters,
+their standard errors and 95% confidence limits, followed by the
+first-order optimality check. Parameters are labelled `phi_k`, the
+regressor names, `mu1`, `nu` and `gamma_k`. Use
+[`summary.AdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/summary.AdPaik.md)
+for a compact overview.
 
 ## Usage
 
@@ -14,7 +18,8 @@ print(x, ...)
 
 - x:
 
-  An object of class `AdPaik`.
+  An object of class `AdPaik`, returned by
+  [`AdPaikModel()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaikModel.md).
 
 - ...:
 
@@ -22,4 +27,4 @@ print(x, ...)
 
 ## Value
 
-Prints a summary of the `AdPaik` object and returns it invisibly.
+Prints the fitted model and returns `x` invisibly.

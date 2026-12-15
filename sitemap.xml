@@ -3,8 +3,12 @@
 <url><loc>https://alessandragni.github.io/TimeDepFrail/LICENSE.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/authors.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/index.html</loc></url>
+<url><loc>https://alessandragni.github.io/TimeDepFrail/news/index.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/AdPaikModel.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/AdPaik_1D.html</loc></url>
+<url><loc>https://alessandragni.github.io/TimeDepFrail/reference/AdPaik_boundary_flip.html</loc></url>
+<url><loc>https://alessandragni.github.io/TimeDepFrail/reference/AdPaik_coordinate_ascent.html</loc></url>
+<url><loc>https://alessandragni.github.io/TimeDepFrail/reference/AdPaik_fit_start.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/bas_hazard.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/bas_hazard_internal.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/check.C_mult.html</loc></url>
@@ -35,6 +39,7 @@
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/extract_event_data.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/frailty_Sd_internal.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/frailty_sd.html</loc></url>
+<url><loc>https://alessandragni.github.io/TimeDepFrail/reference/gradient_check.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/index.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/ll_AdPaik_1D.html</loc></url>
 <url><loc>https://alessandragni.github.io/TimeDepFrail/reference/ll_AdPaik_centre_1D.html</loc></url>

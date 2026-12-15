@@ -1,10 +1,10 @@
 # TimeDepFrail: Time-Dependent Shared Frailty Cox Models in R
 
-TimeDepFrail is the ultimate R package for fitting and analyzing
-Time-Dependent Shared Frailty Cox Models. These models extend the
-traditional Shared (Gamma) Frailty Cox Models by incorporating a
-time-dependent frailty component, making it a robust tool for studying
-how unexplained heterogeneity in data evolves over time.
+TimeDepFrail is an R package for fitting and analyzing Time-Dependent
+Shared Frailty Cox Models. These models extend the traditional Shared
+(Gamma) Frailty Cox Models by incorporating a time-dependent frailty
+component, making it a robust tool for studying how unexplained
+heterogeneity in data evolves over time.
 
 This package implements the methods discussed in “Centre-Effect on
 Survival After Bone Marrow Transplantation: Application of
@@ -12,7 +12,14 @@ Time-Dependent Frailty Models” by C.M. Wintrebert et al. (2004).
 
 ## Installation
 
-You can install the development version of the package from `GitHub`:
+Install the released version from CRAN:
+
+``` r
+
+install.packages("TimeDepFrail")
+```
+
+You can install the public development version from `GitHub`:
 
     devtools::install_github("alessandragni/TimeDepFrail")
 
@@ -30,8 +37,10 @@ The dataset is composed of four variables:
   credits or CFUs (Credito Formativo Universitario) passed by the
   student in the first semester.
 - `time_to_event`: The time (in semesters) when a student decides to
-  drop out. A value greater than 6.0 means the student did not drop out
-  during the follow-up period.
+  drop out. Students who did not drop out during the follow-up period
+  have the value 6.1, slightly beyond the end of follow-up: they are
+  right-censored at 6. Dropouts recorded exactly at 6.0 are also treated
+  as censored, since the last interval is \[5.8, 6.0).
 - `group`: Categorical variable representing the student’s course of
   study, with 16 levels from CosA to CosP.
 
@@ -52,22 +61,57 @@ required:
 - `categories_range_min` and `categories_range_max` vectors: Provide
   minimum (`categories_range_min`) and maximum (`categories_range_max`)
   bounds for each parameter category to constrain the optimization.
+- Categorical covariates can be characters or factors. Characters use
+  the first alphabetical level as reference; factors respect their level
+  order and drop unused levels. Ordered factors also use dummy
+  contrasts.
 - `formula` object: Specify the relationship between time-to-event,
   covariates, and group. For the clustering variable (`group`), it must
   be provided as `cluster(group)` in the formula.
 
-Once these elements are prepared, you can call the desired model using
-the
+Once these elements are prepared, you can call the model using the
 [`AdPaikModel()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaikModel.md)
-function.
+function:
 
-For full examples, refer to the `Examples/ReplicationCode.R` script.
+``` r
+
+library(TimeDepFrail)
+data(data_dropout)
+formula <- time_to_event ~ Gender + CFUP + cluster(group)
+time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+eps <- 1e-10
+categories_range_min <- c(-8, -2, eps, eps, eps)
+categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
+
+set.seed(1)
+result <- AdPaikModel(formula, data_dropout, time_axis,
+                      categories_range_min, categories_range_max)
+summary(result)
+```
+
+The log-likelihood is maximized by a coordinate-wise search, one
+parameter at a time, followed by a *boundary flip* step for the
+interval-specific frailty parameters that end at a bound of their range.
+The search can be repeated from several starting points with the
+arguments `n_starts` and `n_cores` (e.g., `n_starts = 37, n_cores = 9`):
+further starts keep the baseline and regression parameters of the best
+fit and redraw the frailty parameters, and they run in parallel where
+forking is available (not on Windows). The results are reproducible
+after [`set.seed()`](https://rdrr.io/r/base/Random.html), and the
+log-likelihood, number of runs and status of each start are stored in
+`result$Starts`.
+
+The full paper analysis is maintained separately from the installed
+package, in `Examples/ReplicationCode.R` in the [source
+repository](https://github.com/alessandragni/TimeDepFrail). Use
+replication materials matching the installed package version: the
+revised paper analysis requires version 0.2.0.
 
 Additionally, for guidance on selecting model parameters such as
 `time_axis`, `categories_range_min` and `categories_range_max`, we
-recommend base these choices on insights gained after fitting a
-Time-Unvarying Shared Frailty model. You can find a relevant example in
-the `Examples/ReplicationCode.R`, in the Appendix D Section.
+recommend basing these choices on insights gained after fitting a
+Time-Unvarying Shared Frailty model. An example is given in Appendix A
+of the accompanying paper.
 
 ## Analyzing results
 
@@ -81,11 +125,18 @@ fitted model:
   [`confint()`](https://rdrr.io/r/stats/confint.html),
   [`coefseAdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/coefseAdPaik.md),
   [`extractAIC()`](https://rdrr.io/r/stats/extractAIC.html),
-  [`logLik()`](https://rdrr.io/r/stats/logLik.html)
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html).
+  [`summary()`](https://rdrr.io/r/base/summary.html) and
+  [`print()`](https://rdrr.io/r/base/print.html) also report a
+  first-order optimality check (finite-difference gradient at the
+  optimum, also stored in `result$GradientCheck`) and the parameters
+  lying at a bound of their range.
 - Baseline Hazard Step-Function:
   [`bas_hazard()`](https://alessandragni.github.io/TimeDepFrail/reference/bas_hazard.md)
   and
   [`plot_bas_hazard()`](https://alessandragni.github.io/TimeDepFrail/reference/plot_bas_hazard.md)
+  return or plot the fitted hazard; use `normalize = TRUE` for a shape
+  with unit integral.
 - Frailty Standard Deviation/Variance:
   [`frailty_sd()`](https://alessandragni.github.io/TimeDepFrail/reference/frailty_sd.md)
   and
@@ -110,13 +161,28 @@ range of parameters and analysis of the 1D log-likelihood is available,
 
 ## To be aware of
 
-- The `AdPaikModel` model is optimized for fast computation although
-  estimating certain coefficients (e.g., `Male` versus `Female`) may
-  vary slightly in computational time. Note that changing the reference
-  category (e.g., using `Male` as the baseline) alters the coefficient
-  estimates but not the overall log-likelihood or model fit. Users
-  should choose reference categories based on interpretability rather
-  than performance.
+- Fitting the model takes some time, mainly because of the
+  coordinate-wise search: for `data_dropout` (4448 students, 16 groups,
+  10 intervals), a single start takes about 4 minutes, and 37 starts in
+  rounds of 9 about 22 minutes with 9 cores, on a recent laptop.
+- Check the status of the algorithm and the first-order optimality check
+  in [`summary()`](https://rdrr.io/r/base/summary.html). If the
+  log-likelihood tolerance is not reached, or the projected gradient is
+  not small, increase `n_extrarun` or decrease `tol_ll`.
+- Parameters at a bound of their range are reported by
+  [`summary()`](https://rdrr.io/r/base/summary.html). Their standard
+  errors are not computed, and those of the other parameters are
+  conditional on the boundary values. An interval-specific frailty
+  parameter `gamma_k` at its lower bound means that no interval-specific
+  heterogeneity is detected in that interval; at its upper bound, the
+  frailty variance should not be interpreted.
+- Intervals with few events, or in which many groups have no events,
+  lead to weakly identified frailty parameters: in such cases, merging
+  adjacent intervals may be preferable.
+- Changing the reference category of a categorical covariate (e.g.,
+  using `Male` as the baseline) alters the coefficient estimates but not
+  the overall log-likelihood or model fit. Users should choose reference
+  categories based on interpretability.
 
 ## Authors and maintainers of the code
 

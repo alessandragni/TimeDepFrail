@@ -3,10 +3,10 @@
 ## All functions
 
 - [`AdPaikModel()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaikModel.md)
-  : Adapted Paik et Al.'s Model: Time-Dependent Shared Frailty Cox Model
+  : Fit a Time-Dependent Shared Frailty Cox Model
 
 - [`AdPaik_1D()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaik_1D.md)
-  : One-Dimensional Analysis of log-Likelihood Function
+  : Inspect a One-Dimensional Log-Likelihood Slice
 
 - [`bas_hazard()`](https://alessandragni.github.io/TimeDepFrail/reference/bas_hazard.md)
   : Baseline Hazard Step-Function
@@ -31,8 +31,7 @@
   Extract AIC for `AdPaik` Objects
 
 - [`frailty_sd()`](https://alessandragni.github.io/TimeDepFrail/reference/frailty_sd.md)
-  : Frailty Standard Deviation and Variance for the 'Adapted Paik et
-  Al.'s Model'
+  : Frailty Distribution Standard Deviation and Variance
 
 - [`logLik(`*`<AdPaik>`*`)`](https://alessandragni.github.io/TimeDepFrail/reference/logLik.AdPaik.md)
   :
@@ -54,16 +53,16 @@
   : Plot for the Frailty Standard Deviation or Variance
 
 - [`plot_post_frailty_est()`](https://alessandragni.github.io/TimeDepFrail/reference/plot_post_frailty_est.md)
-  : Plot the Posterior Frailty Estimates
+  : Plot Posterior Frailty Estimates
 
 - [`plot_post_frailty_var()`](https://alessandragni.github.io/TimeDepFrail/reference/plot_post_frailty_var.md)
-  : Plot the Posterior Frailty Variances
+  : Plot Posterior Frailty Variances
 
 - [`plot_survivalAdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/plot_survivalAdPaik.md)
   : Plot of Conditional Survival Function
 
 - [`post_frailty_confint()`](https://alessandragni.github.io/TimeDepFrail/reference/post_frailty_confint.md)
-  : Posterior Frailty Confidence Intervals
+  : Posterior Frailty Intervals
 
 - [`post_frailty_est()`](https://alessandragni.github.io/TimeDepFrail/reference/post_frailty_est.md)
   : Posterior Frailty Estimates

@@ -2,11 +2,12 @@
 
 This function produces for a categorical variable of the dataset
 (covariate) the associated dummy variables: for n levels of the
-covariate, (n-1) dummy binary variables are generated. The chosen
-reference value is the first one of the list of extracted levels and
-cannot be changed (the first one in alphabetical order). Therefore, if
-an individual has null value for all dummy variables, then his/her
-belonging level is the reference one.
+covariate, (n-1) dummy binary variables are generated. For characters,
+the reference is the first level in alphabetical order; factors use
+their first observed level in the supplied level order. Unused factor
+levels are dropped. Ordered factors also use dummy contrasts. An
+individual with zero for every dummy variable belongs to the reference
+level.
 
 Each dummy variable has a name, corresponding to the name of the
 covariate + name of the level.

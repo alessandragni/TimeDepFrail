@@ -42,7 +42,7 @@ extract_event_data(dataset, time_to_event, centre, time_axis, phi, betar)
 
 ## Value
 
-S3 object of class 'EventData', composed of six elements. See details.
+S3 object of class 'EventData', composed of five elements. See details.
 
 ## Details
 
@@ -58,12 +58,6 @@ starting from the dataset.
 
 - e_ijk: matrix of dimension (n_individuals, L) with the evaluation of
   the temporal integral, for each individual j, group i and interval k.
-
-- Y_risk: binary matrix of dimension (n_individuals, L) reporting for
-  each individual, in each interval, his/her risk of facing the event.
-  For an individual, the risk is equal to 1 in an interval k if, in that
-  interval, he/she has not faced the event yet; otherwise, it is equal
-  to 0.
 
 - cum_hazard_group: matrix of dimension (N, L), where each element in
   position (i,k) indicates the computed cumulative hazard for all

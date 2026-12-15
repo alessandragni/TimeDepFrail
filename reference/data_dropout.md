@@ -27,14 +27,14 @@ A data frame with 4448 rows and 4 columns:
 
 - CFUP:
 
-  Standardized numerical covariate indicating the number of credits \\
+  Standardized numerical covariate indicating the number of credits
   passed by the students by the end of the first semester.
 
 - time_to_event:
 
-  Time (in semesters) at which a student decides to leave the
-  university. \\ A value greater than 6.0 indicates the student did not
-  drop out during the follow-up (e.g. 6.1 semesters)
+  Event time in semesters, or 6.1 for administrative censoring at 6.
+  With a time axis ending at 6, values equal to 6 are also treated as
+  censored because the final interval excludes its right endpoint.
 
 - group:
 
@@ -44,3 +44,8 @@ A data frame with 4448 rows and 4 columns:
 ## Source
 
 Data for demonstration purposes.
+
+## See also
+
+[`AdPaikModel()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaikModel.md)
+for event and censoring conventions.

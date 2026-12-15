@@ -1,7 +1,8 @@
 # Internal Function for the Baseline Hazard Step-Function
 
 The method computes the baseline hazard step-function in each interval
-of the time-domain, using the estimated parameters \\\phi_k, \forall k\\
+of the time-domain, using the estimated parameters \\\phi_k, \forall
+k\\, returning \\\exp(\hat\phi_k)\\ without normalization.
 
 ## Usage
 

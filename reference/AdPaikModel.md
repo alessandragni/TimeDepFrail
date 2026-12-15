@@ -1,25 +1,9 @@
-# Adapted Paik et Al.'s Model: Time-Dependent Shared Frailty Cox Model
+# Fit a Time-Dependent Shared Frailty Cox Model
 
-Function for applying the 'Adapted Paik et al.'s Model', a Cox Model
-with time-dependent frailty, shared by individuals belonging to the same
-group/cluster.
-
-To generate time-dependence, the temporal domain is divided into a
-certain number of intervals. The model log-likelihood function depends
-on a certain number of parameters and is maximized with respect to all
-of them, using a reinterpretation of the 'Powell's method in
-multidimension', that is a multi-dimensional optimization method based
-on repeated one-dimensional optimization of the log-likelihood function
-(with respect to one parameter at the time). In this context, the
-one-dimensional optimization is performed through the 'optimize' R
-function. For more information about the unknown model parameters, their
-type and numerosity refer to Details.
-
-Several quantities are estimated at the end of the optimization phase,
-such as optimal parameters, baseline hazard, frailty dispersion
-(standard deviation and variance), posterior frailty estimates, with
-their variance and confidence interval, conditional survival function,
-Akaike Information Criterion (AIC), ...
+Fits the adapted Paik model with piecewise-constant baseline hazards and
+shared frailties that vary across time intervals. Returns parameter
+estimates, uncertainty summaries, posterior frailty summaries, and
+optimization diagnostics.
 
 ## Usage
 
@@ -30,12 +14,14 @@ AdPaikModel(
   time_axis,
   categories_range_min,
   categories_range_max,
-  n_extrarun = 60,
-  tol_ll = 1e-06,
+  n_extrarun = 150,
+  tol_ll = 1e-08,
   tol_optimize = 1e-06,
   h_dd = 0.001,
   verbose = FALSE,
-  print_previous_ll_values = c(TRUE, 3)
+  print_previous_ll_values = c(TRUE, 3),
+  n_starts = 1,
+  n_cores = 1
 )
 ```
 
@@ -43,232 +29,297 @@ AdPaikModel(
 
 - formula:
 
-  Formula object having on the left hand side the time-to-event
-  variable, that is the time-instant in which the individual failed. On
-  the right hand side, it has the regressors and the cluster variable.
+  An additive formula such as `time ~ x1 + x2 + cluster(group)`. Use
+  column names for the response and covariates, with one `cluster()`
+  term, anywhere on the right-hand side, and at least one covariate.
+  Interactions, inline transformations, and `Surv()` responses are not
+  supported. The numeric response encodes events and administrative
+  censoring as described in the Observation times and censoring section
+  of `AdPaikModel()`.
 
 - data:
 
-  Dataset in which all variables of the formula object must be found and
-  contained. This dataset can also contain other variables, but they
-  will not be considered. It can be either a dataframe or a matrix, but
-  in both cases the name of each column must correspond to the name of
-  the formula variables. It is not necessary to attach it (in case of a
-  data.frame)
+  A data frame, or a matrix with named columns, containing the formula
+  variables. Supply complete observations; times and numeric covariates
+  must be finite. Characters use the first alphabetical level as
+  reference; factors use the first observed level in their supplied
+  level order. Unused levels are dropped, and ordered factors also use
+  dummy contrasts. No separate intercept is fitted.
 
 - time_axis:
 
-  Temporal domain
+  Strictly increasing, non-negative finite cut-points of length \\L+1\\,
+  defining \\L\\ intervals. Each interval includes its left endpoint and
+  excludes its right endpoint. The last cut-point is the common
+  administrative censoring time; a response equal to or beyond it
+  contributes exposure but no event.
 
-- categories_range_min:
+- categories_range_min, categories_range_max:
 
-  Vector containing the minimum value assumable by each parameter
-  category.
-
-- categories_range_max:
-
-  Vector containing the maximum value assumable by each parameter
-  category.
+  Numeric vectors of length five giving finite lower and upper search
+  bounds in this order: baseline log-hazards, regression coefficients,
+  \\\mu_1\\, \\\nu\\, and \\\gamma_k\\. Each bound applies to every
+  parameter in its category. Choose lower bounds below the corresponding
+  upper bounds, keep the entire \\\mu_1\\ range strictly inside
+  \\(0,1)\\, and use strictly positive bounds for \\\nu\\ and
+  \\\gamma_k\\. Baseline bounds are on the log-hazard scale.
 
 - n_extrarun:
 
-  Total maximum number of runs (iterations) are obtained summing
-  n_extrarun to the number of parameters.
+  Additional runs allowed beyond the number of parameters in each
+  coordinate-search phase. Accepted boundary flips start new phases with
+  fresh budgets. Defaults to 150.
 
 - tol_ll:
 
-  Tolerance on the log-likelihood value.
+  Stopping tolerance on the absolute difference between the current
+  run's log-likelihood and the best previous value within the phase.
+  Defaults to `1e-8`. Meeting this tolerance does not by itself
+  establish stationarity.
 
 - tol_optimize:
 
-  Internal tolerance for the one-dimensional optimization through
-  'optimize' R function.
+  Tolerance passed to
+  [`stats::optimize()`](https://rdrr.io/r/stats/optimize.html) for each
+  one-dimensional maximization.
 
 - h_dd:
 
-  Discretization step used for the numerical approximation of the second
-  derivative of the log-likelihood function.
+  Base finite-difference step for the full observed information matrix
+  on the transformed parameter scale. Coordinate \\i\\ uses the step
+  \\h\_{dd}\max(1,\|q_i\|)\\, where \\q_i\\ is the transformed
+  parameter.
 
 - verbose:
 
-  Logical. If `TRUE`, detailed progress messages will be printed to the
-  console. Defaults to `FALSE`.
+  Logical. Print detailed progress messages if `TRUE`.
 
 - print_previous_ll_values:
 
-  If we want to print the previous values of the log-likelihood
-  function. This can be useful for controlling that the optimization
-  procedure is proceeding in a monotone way and it does not oscillate.
-  This argument is composed of two elements: TRUE/FALSE if we want or
-  not to print the previous values and how many values we want to print
-  on the console. Default is (TRUE, 3), so that only the previous 3
-  values of the log-likelihood are printed.
+  A two-element vector: whether to print recent log-likelihood values,
+  and how many to print. Defaults to `c(TRUE, 3)`.
+
+- n_starts:
+
+  Number of starts. The first draws all parameters uniformly within
+  their bounds; further starts keep the best baseline and regression
+  estimates and redraw the frailty parameters. Returns the fit with the
+  highest log-likelihood. Several starts are recommended for final
+  analyses.
+
+- n_cores:
+
+  Number of further starts per round. Starts run in parallel where
+  forking is available, and sequentially on Windows. The best fit is
+  updated after each round, so results depend on both `n_starts` and
+  `n_cores`. With these settings fixed, use
+  [`set.seed()`](https://rdrr.io/r/base/Random.html) for reproducible
+  initialization and posterior intervals.
 
 ## Value
 
-S3 object of class 'AdPaik', composed of several elements. See Details.
+An object of class `AdPaik`. Prefer the extractors listed under See Also
+for routine use. Its components are:
 
-## Details
+- `formula`, `dataset`: the input formula and original columns used in
+  the fit.
 
-Two observation needs to made about the time-domain:
+- `Regressors`, `NRegressors`: names and number of coefficients after
+  categorical encoding.
 
-- The time domain may coincide with the follow-up or it may be contained
-  in it. Indeed, the left boundary can be greater than the beginning of
-  the follow-up and, for instance, it can coincide with the
-  time-instants in which the events begin to happen; conversely, the
-  right boundary of the two must be the same.
+- `ClusterVariable`, `ClusterCodes`, `NClusters`: the grouping column,
+  cluster labels, and number of clusters.
 
-- The partition of the time domain into intervals can be made according
-  to two selected criteria: (1) using an already existent partition of
-  the follow-up (2) using the shape of the baseline hazard function for
-  a time independent model as reference: divide the time-domain
-  according to regions in which it has a peak or a plateau.
+- `TimeDomain`, `NIntervals`, `NObservations`: cut-points, number of
+  intervals, and number of subjects.
 
-The parameters with respect to which the log-likelihood function must be
-optimized are:
+- `NParameters`, `ParametersCategories`: the total \\2L+R+2\\ and the
+  five block lengths.
 
-- baseline log-hazard (number of parameters = number of intervals of the
-  time-domain)
+- `ParametersRange`: expanded bounds in `ParametersRangeMin` and
+  `ParametersRangeMax`.
 
-- data regressors
+- `OptimalParameters`, `Loglikelihood`, `AIC`: selected estimates,
+  log-likelihood, and Akaike information criterion.
 
-- \\\mu_1\\, \\\nu\\: parameters of the gamma distribution of
-  \\\alpha_j\\ (time-independent/constant) (2 parameters)
+- `Status`: whether the final phase of the selected start met the
+  stopping tolerance.
 
-- \\\gamma_k\\: parameters of the gamma distribution of
-  \\\epsilon\_{jk}\\ (time-dependent) (number of parameters = number of
-  intervals) Another model parameter is \\\mu_2\\ and it is get imposing
-  the constraint that \\\mu_1 + \mu_2 = 1\\. As it can be notice, some
-  parameters can be grouped into the same category (regressors, baseline
-  log-hazard and so on) and we can easily constraint them assigning each
-  category both a minimum and maximum range. The vector is structured as
-  follows: (baseline log-hazard, regressors, \\\mu_1\\, \\\nu\\,
-  \\\gamma_k\\) with dimension (n_intervals, n_regressors, 1, 1,
-  n_intervals).
+- `NRun`: runs across all phases of that start, possibly exceeding one
+  phase's budget.
 
-The output of the model call 'AdPaikModel(...)' is a S3 object of class
-'AdPaik', composed of the following quantities:
+- `StandardErrorParameters`: standard errors, with `NA` for unavailable
+  values.
 
-- formula: formula object provided in input by the user and specifying
-  the relationship between the time-to-event, the covariates of the
-  dataset (regressors) and the cluster variable.
+- `ParametersCI`: 95% parameter limits in `ParamsCI_left` and
+  `ParamsCI_right`.
 
-- dataset: matrix of the dataset containing the regressors and the dummy
-  variables of the categorical covariates.
+- `ParameterInference`: covariance matrices on original and transformed
+  scales, transformed parameters, transformation indices, inference
+  status, and indices of parameters held fixed (`fixed`).
 
-- Regressors: categorical vector of length R, with the name of the
-  regressors. They could be different from the original covariates of
-  the dataset in case of categorical covariates. Indeed, each
-  categorical covariate with n levels needs to be transformed into (n-1)
-  dummy variables and, therefore, (n-1) new regressors.
+- `BaselineHazard`: fitted hazards \\\exp(\hat\phi_k)\\. See
+  [`bas_hazard()`](https://alessandragni.github.io/TimeDepFrail/reference/bas_hazard.md)
+  for optional normalization and handling of older saved objects.
 
-- NRegressors: number of regressors (R)
+- `FrailtyDispersion`: fitted distribution variances and standard
+  deviations by interval.
 
-- ClusterVariable: name of the variable with respect to which the
-  individuals can be grouped.
+- `PosteriorFrailtyEstimates`: `alpha` (length \\N\\) and `eps`, `Z`
+  (\\N\times L\\ matrices), where \\N\\ is the number of clusters.
 
-- NClusters: number of clusters/centres (also indicated with N).
+- `PosteriorFrailtyVariance`: `alphaVar` (length \\N\\), and `epsVar`,
+  `ZVar`, `alphaEpsCov` (\\N\times L\\ matrices).
 
-- ClusterCodes: vector of length equal to the number of clusters,
-  containing the codes of the clusters.
+- `PosteriorFrailtyCI`: 95% empirical Bayes limits for \\Z\_{jk}\\, in
+  `PostFrailtyCI_left` and `PostFrailtyCI_right` (\\N\times L\\
+  matrices).
 
-- TimeDomain: vector of the time-domain partition.
+- `Starts`: start number, round, type, seed, log-likelihood, run count,
+  stopping status, accepted flips (`Flips`), and selection indicator
+  (`Best`).
 
-- NIntervals: number of intervals of the time-domain, also called with
-  L.
+- `GradientCheck`: gradients on original and transformed scales
+  (`Gradient`, `GradientTransformed`), the projected gradient
+  (`ProjectedGradient`), its maximum absolute component
+  (`MaxAbsGradient`, `WhichMax`) and Euclidean norm (`NormGradient`),
+  boundary indices (`AtLowerBound`, `AtUpperBound`), the relative
+  distance diagnostic (`RelativeDistance`, or `NA`), and relative step
+  (`Step`).
 
-- NObservations: number of observations of the dataset.
+## Observation times and censoring
 
-- NParameters: number of parameters of the model. It can be computed as:
-  \\n_p = 2L + R + 2\\.
+Include subjects at risk at the first cut-point. An event time within
+the fitted domain is assigned to its left-closed, right-open interval;
+an event at an internal cut-point belongs to the interval beginning
+there. For subjects without an event, encode a response equal to or
+greater than the final cut-point. For example, with follow-up ending at
+6, a response of 6.1 encodes censoring at 6 and does not extend
+exposure. A response of exactly 6 is also treated as censored. There is
+no event-status or entry-time argument: censoring before the common end
+of follow-up and subject-specific delayed entry are not supported.
 
-- ParametersCategories: Numerical vector of length 5, containing the
-  numerosity of each parameter category.
+Use a scientifically meaningful partition, or use a time-independent
+model's baseline hazard to guide cut-points. Intervals with few events
+provide little information about interval-specific heterogeneity;
+consider merging them.
 
-- ParametersRange: S3 object of class 'ParametersRange', containing
-  ParametersRangeMin and ParametersRangeMax, two numerical vectors of
-  length \\n_p\\, giving the minimum and the maximum range of each
-  parameter, respectively.
+## Model and posterior inference
 
-- Loglikelihood: value of the maximized log-likelihood function, at the
-  optimal estimated parameters.
+For cluster \\j\\ and interval \\k\\,
+\\Z\_{jk}=\alpha_j+\epsilon\_{jk}\\. The independent prior components
+have shape-rate distributions
+\\\alpha_j\sim\mathrm{Gamma}(\mu_1/\nu,1/\nu)\\ and
+\\\epsilon\_{jk}\sim\mathrm{Gamma}((1-\mu_1)/\gamma_k,1/\gamma_k)\\.
+Thus \\E(Z\_{jk})=1\\;
+[`frailty_sd()`](https://alessandragni.github.io/TimeDepFrail/reference/frailty_sd.md)
+summarizes the fitted frailty distribution. The parameter vector is
+ordered as \\(\boldsymbol\phi,\boldsymbol\beta,
+\mu_1,\nu,\boldsymbol\gamma)\\, with block lengths \\(L,R,1,1,L)\\,
+where \\R\\ counts regression coefficients after categorical encoding.
 
-- AIC: 'Akaike Information Criterion': it can be computed as \\AIC =
-  2n_p - 2ll\_{optimal}\\. It quantifies the loss of information related
-  to the model fitting and output. The smaller, the less the loss of
-  information and the better the model accuracy.
+Posterior means and variances are computed from the joint allocation
+mixture, conditional on the data and fitted parameters. The two
+components are generally dependent a posteriori. Writing \\D_j\\ for the
+cluster's data and suppressing the conditioning on fitted parameters,
+\$\$\mathrm{Var}(Z\_{jk}\mid D_j)=\mathrm{Var}(\alpha_j\mid D_j)+
+\mathrm{Var}(\epsilon\_{jk}\mid
+D_j)+2\mathrm{Cov}(\alpha_j,\epsilon\_{jk}\mid D_j).\$\$ Posterior
+intervals use simulated mixture quantiles. They are marginal empirical
+Bayes intervals, exclude parameter-estimation uncertainty, and do not
+form a joint interval for a cluster's trajectory. Frailties are reported
+without normalizing by their maxima.
 
-- Status: Logical value. TRUE if the model reaches convergence, FALSE
-  otherwise.
+## Optimization and diagnostics
 
-- NRun: Number of runs necessary to reach convergence. If the model does
-  not reach convergence, such number is equal to the maximum number of
-  imposed runs.
+Coordinate searches maximize one parameter at a time using
+[`stats::optimize()`](https://rdrr.io/r/stats/optimize.html). A boundary
+flip tries the opposite bound for an interval-specific frailty parameter
+while reoptimizing its baseline log-hazard. If the likelihood improves
+by more than `tol_ll`, coordinate searches resume. At most \\L\\
+boundary-flip rounds are attempted per start.
 
-- OptimalParameters: numerical vector of length \\n_p\\, containing the
-  optimal estimated parameters (the parameters that maximize the
-  log-likelihood function).
+Inspect `Status`, `GradientCheck`, and boundary estimates in
+[`summary.AdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/summary.AdPaik.md).
+A small projected gradient supports approximate first-order stationarity
+within the bounds, not global optimality. Check sensitivity to starts
+and search bounds. A small \\\gamma_k\\ implies little interval-specific
+variance, but common frailty variance remains; an upper-bound estimate
+does not imply absence of heterogeneity.
 
-- StandardErrorParameters: numerical vector of length \\n_p\\,
-  corresponding to the standard error of each estimated parameters.
+Standard errors use the full observed information matrix. Parameters at
+search bounds are held fixed and receive `NA` standard errors; inference
+for the other parameters is conditional on those values. An unavailable
+information matrix produces a warning and `NA` standard errors.
 
-- ParametersCI: S3 object of class 'ParametersCI', composed of two
-  numerical vector of length equal to \\n_p\\: the left and right 95\\
-  interval of each estimated parameter of given level.
+## References
 
-- BaselineHazard: numerical vector of length equal to L, containing the
-  baseline hazard step-function.
+Paik, M. C., Tsai, W.-Y. and Ottman, R. (1994). Multivariate survival
+analysis using piecewise gamma frailty. *Biometrics*, 50, 975-988.
 
-- FrailtyDispersion: S3 object of class 'FrailtyDispersion', containing
-  two numerical vectors of length equal to L with the standard deviation
-  and the variance of the frailty. numerical vector of length equal to L
-  (i.e. number of intervals of the time-domain), reporting the standard
-  deviation of the frailty.
+Wintrebert, C. M. A., Putter, H., Zwinderman, A. H. and van Houwelingen,
+J. C. (2004). Centre-effect on survival after bone marrow
+transplantation: application of time-dependent frailty models.
+*Biometrical Journal*, 46(5), 512-525.
+[doi:10.1002/bimj.200310051](https://doi.org/10.1002/bimj.200310051)
 
-- PosteriorFrailtyEstimates: S3 object of class 'PFE.AdPaik'. The object
-  of class 'PFE.AdPaik' contains the Posterior Frailty Estimates
-  computed with the procedure indicated in the reference paper and it is
-  composed of three elements:
+## See also
 
-  - 'alpha': posterior frailty estimates for \\\alpha_j, \forall j\\. It
-    is a vector of length equal to the number of centres.
-
-  - 'eps': posterior frailty estimates for \\\epsilon\_{jk}, \forall
-    j,k\\. Matrix of dimension (N, L).
-
-  - 'Z': posterior frailty estimates for \\Z\_{jk} = \alpha_j +
-    \epsilon\_{jk}, \forall j,k\\. Matrix of dimension (N, L).
-
-- PosteriorFrailtyVariance: S3 object of class 'PFV.AdPaik'. The object
-  of class 'PFV.AdPaik' contains the Posterior Frailty Variances
-  computed as indicated in the reference papaer and it is composed of
-  three elements:
-
-  - 'alphaVar': posterior frailty variance for \\\alpha_j, \forall j\\.
-    It is a vector of length equal to the number of centres.
-
-  - 'epsVar': posterior frailty variance for \\\epsilon\_{jk}, \forall
-    j,k\\. Matrix of dimension (N, L).
-
-  - 'ZVar': posterior frailty variance for \\Z\_{jk} = \alpha_j +
-    \epsilon\_{jk}, \forall j,k\\. Matrix of dimension (N, L).
+[`summary.AdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/summary.AdPaik.md),
+[`coef.AdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/coef.AdPaik.md),
+[`confint.AdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/confint.AdPaik.md),
+[`bas_hazard()`](https://alessandragni.github.io/TimeDepFrail/reference/bas_hazard.md),
+[`post_frailty_est()`](https://alessandragni.github.io/TimeDepFrail/reference/post_frailty_est.md),
+[`post_frailty_var()`](https://alessandragni.github.io/TimeDepFrail/reference/post_frailty_var.md),
+[`post_frailty_confint()`](https://alessandragni.github.io/TimeDepFrail/reference/post_frailty_confint.md),
+[`survivalAdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/survivalAdPaik.md),
+[`AdPaik_1D()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaik_1D.md)
 
 ## Examples
 
 ``` r
-# Consider the 'Academic Dropout dataset'
+# A small example: six degree courses and three time intervals, with a
+# reduced search budget to keep it fast.
 data(data_dropout)
-
-# Define the variables needed for the model execution
+data_small <- subset(data_dropout,
+                     group %in% c("CosA", "CosB", "CosC", "CosD", "CosE", "CosF"))
 formula <- time_to_event ~ Gender + CFUP + cluster(group)
-time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+time_axis <- c(1.0, 2.3, 4.3, 6.0)
 eps <- 1e-10
 categories_range_min <- c(-8, -2, eps, eps, eps)
-categories_range_max <- c(-eps, 0, 1 - eps, 1, 10)
-
+categories_range_max <- c(-eps, 0.5, 1 - eps, 1, 10)
 # \donttest{
-# Call the main model
-result <- AdPaikModel(formula, data_dropout, time_axis,
-                      categories_range_min, categories_range_max)
+result <- AdPaikModel(formula, data_small, time_axis,
+                      categories_range_min, categories_range_max, n_extrarun = 10)
+#> Warning: Parameter standard errors and Wald intervals are conditional on parameters at or near an optimization boundary (parameter indices: 8, 9, 10). These parameters are treated as known and have NA standard errors; the reported uncertainty ignores their estimation.
+summary(result)
+#> Output of the 'Adapted Paik et al.'s Model'
+#> -------------------------------------------------------------------------------
+#> Call: time_to_event ~ Gender + CFUP + cluster(group)
+#> Cluster variable 'group' (6 clusters).
+#> -------------------------------------------------------------------------------
+#> Log-likelihood: -693.6446
+#> AIC: 1407.2892
+#> Status of the algorithm: FALSE (Log-likelihood tolerance not reached)
+#> First-order check (finite-difference gradient at the optimum):
+#>   Max |projected gradient|: 0.0124 (phi_1); Euclidean norm: 0.0147
+#>   Parameters at a bound: gamma_2 (lower), gamma_3 (lower), gamma_1 (upper)
+#>   Relative distance to optimum g'H^-1g/n (parameters not at a bound): 1.26e-05
+#> -------------------------------------------------------------------------------
+#> Overall number of estimated parameters 10 divided as (phi, beta, mu1, nu, gammak) = (3,2,1,1,3)
+#> with: number of intervals = 3 , number of regressors = 2 .
+#> -------------------------------------------------------------------------------
+#> Estimated regressors (standard error):
+#> GenderMale : 0.2806 (0.1819)
+#> CFUP : -1.1872 (0.0937)
+#> Standard errors are conditional on parameters fixed at their bounds: gamma_1, gamma_2, gamma_3.
+#> ------------------------------------------------------------------------------- 
 # }
+
+# The analysis in the paper uses all courses, ten intervals, the default
+# search budget and 37 starts in rounds of 9 (about 20 minutes on 9 cores):
+# time_axis <- c(1.0, 1.4, 1.8, 2.3, 3.1, 3.8, 4.3, 5.0, 5.5, 5.8, 6.0)
+# result <- AdPaikModel(formula, data_dropout, time_axis,
+#                       categories_range_min, categories_range_max,
+#                       n_starts = 37, n_cores = 9)
 ```

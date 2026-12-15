@@ -22,4 +22,4 @@ print(x, ...)
 
 ## Value
 
-Prints a structured summary of the `AdPaik` model.
+Prints the summary and returns `x` invisibly.

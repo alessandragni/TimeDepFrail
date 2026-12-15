@@ -7,7 +7,7 @@ provided as second argument to the current function.
 ## Usage
 
 ``` r
-params_CI(optimal_params, se_params, level)
+params_CI(optimal_params, se_params, level, inference = NULL)
 ```
 
 ## Arguments
@@ -25,6 +25,12 @@ params_CI(optimal_params, se_params, level)
 - level:
 
   A numeric value representing the confidence level.
+
+- inference:
+
+  Optional inference metadata returned by params_se. When supplied,
+  constrained-parameter intervals are computed on log/logit scales and
+  transformed back.
 
 ## Value
 
