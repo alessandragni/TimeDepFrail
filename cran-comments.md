@@ -15,13 +15,14 @@ stricter input checks. The full list is in NEWS.md.
 ## Test environments
 
 * local macOS 26.6 (aarch64), R 4.6.1
+* win-builder, Windows Server 2022 x64, R-devel (2026-12-14 r91093 ucrt)
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+0 errors | 0 warnings | 0 notes on win-builder (R-devel).
 
-* The only NOTE states that README.md and NEWS.md could not be checked because
-  pandoc is not installed on the local machine.
+* The local check gives one NOTE, stating that README.md and NEWS.md could not
+  be checked because pandoc is not installed on the local machine.
 
 ## Reverse dependencies
 
