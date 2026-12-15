@@ -48,7 +48,7 @@
 <div class="page-header"><h1 id="timedepfrail-time-dependent-shared-frailty-cox-models-in-r">TimeDepFrail: Time-Dependent Shared Frailty Cox Models in R<a class="anchor" aria-label="anchor" href="#timedepfrail-time-dependent-shared-frailty-cox-models-in-r"></a>
 </h1></div>
 <p>TimeDepFrail is an R package for fitting and analyzing Time-Dependent Shared Frailty Cox Models. These models extend the traditional Shared (Gamma) Frailty Cox Models by incorporating a time-dependent frailty component, making it a robust tool for studying how unexplained heterogeneity in data evolves over time.</p>
-<p>This package implements the methods discussed in “Centre-Effect on Survival After Bone Marrow Transplantation: Application of Time-Dependent Frailty Models” by C.M. Wintrebert et al. (2004).</p>
+<p>This package implements the method discussed in “Centre-Effect on Survival After Bone Marrow Transplantation: Application of Time-Dependent Frailty Models” by C.M. Wintrebert et al. (2004).</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -83,13 +83,14 @@
 <ul>
 <li>data as <code>data.frame</code>, e.g. <code>data_dropout</code>
 </li>
+<li>Censoring: only administrative censoring at the end of follow-up is supported, and no status variable is used. Units that do not experience the event must have a time larger than the last point of <code>time_axis</code> (e.g., 6.1 in <code>data_dropout</code>, where the follow-up ends at 6). Since the last interval is right-open, a time equal to the last point is also treated as censored.</li>
 <li>
 <code>time_axis</code> vector: The time intervals for which the model is applied. For example, in the <code>data_dropout</code> dataset, no events occur in the first semester, so the <code>time_axis</code> starts at the end of the first semester (t = 1) and ends at the end of the third year (t = 6).</li>
 <li>
 <code>categories_range_min</code> and <code>categories_range_max</code> vectors: Provide minimum (<code>categories_range_min</code>) and maximum (<code>categories_range_max</code>) bounds for each parameter category to constrain the optimization.</li>
 <li>Categorical covariates can be characters or factors. Characters use the first alphabetical level as reference; factors respect their level order and drop unused levels. Ordered factors also use dummy contrasts.</li>
 <li>
-<code>formula</code> object: Specify the relationship between time-to-event, covariates, and group. For the clustering variable (<code>group</code>), it must be provided as <code>cluster(group)</code> in the formula.</li>
+<code>formula</code> object: the time-to-event variable on the left-hand side; the covariates and the clustering variable, given as <code>cluster(group)</code>, on the right-hand side, in any order. At least one covariate is required. Covariates must be column names of the data: transformations and interactions are not supported, so create them as new columns before fitting.</li>
 </ul>
 <p>Once these elements are prepared, you can call the model using the <code><a href="reference/AdPaikModel.html">AdPaikModel()</a></code> function:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -105,8 +106,9 @@
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/AdPaikModel.html">AdPaikModel</a></span><span class="op">(</span><span class="va">formula</span>, <span class="va">data_dropout</span>, <span class="va">time_axis</span>,</span>
 <span>                      <span class="va">categories_range_min</span>, <span class="va">categories_range_max</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
+<p>With the full dataset and ten intervals, this single-start fit takes about 4 minutes on a recent laptop. The examples in the help pages (e.g., <code><a href="reference/AdPaikModel.html">?AdPaikModel</a></code>) fit a smaller version of the model, on six groups and three intervals, in a few seconds.</p>
 <p>The log-likelihood is maximized by a coordinate-wise search, one parameter at a time, followed by a <em>boundary flip</em> step for the interval-specific frailty parameters that end at a bound of their range. The search can be repeated from several starting points with the arguments <code>n_starts</code> and <code>n_cores</code> (e.g., <code>n_starts = 37, n_cores = 9</code>): further starts keep the baseline and regression parameters of the best fit and redraw the frailty parameters, and they run in parallel where forking is available (not on Windows). The results are reproducible after <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>, and the log-likelihood, number of runs and status of each start are stored in <code>result$Starts</code>.</p>
-<p>The full paper analysis is maintained separately from the installed package, in <code>Examples/ReplicationCode.R</code> in the <a href="https://github.com/alessandragni/TimeDepFrail" class="external-link">source repository</a>. Use replication materials matching the installed package version: the revised paper analysis requires version 0.2.0.</p>
+<p>The package is described in the accompanying paper, available on arXiv: A. Ragni, G. Romani and C. Masci, <em>TimeDepFrail: Time-Dependent Shared Frailty Cox Models in R</em>, <a href="https://arxiv.org/abs/2501.12718" class="external-link">arXiv:2501.12718</a>. The code reproducing the analyses of the paper is in <code>Examples/ReplicationCode.R</code> and requires version 0.2.0 or later.</p>
 <p>Additionally, for guidance on selecting model parameters such as <code>time_axis</code>, <code>categories_range_min</code> and <code>categories_range_max</code>, we recommend basing these choices on insights gained after fitting a Time-Unvarying Shared Frailty model. An example is given in Appendix A of the accompanying paper.</p>
 </div>
 <div class="section level2">
@@ -140,7 +142,7 @@
 <div class="section level2">
 <h2 id="authors-and-maintainers-of-the-code">Authors and maintainers of the code<a class="anchor" aria-label="anchor" href="#authors-and-maintainers-of-the-code"></a>
 </h2>
-<p>Alessandra Ragni (<a href="mailto:alessandra.ragni@polimi.it" class="email">alessandra.ragni@polimi.it</a>), Giulia Romani (<a href="mailto:giulia.romani@mail.polimi.it" class="email">giulia.romani@mail.polimi.it</a>), Chiara Masci (<a href="mailto:chiara.masci@polimi.it" class="email">chiara.masci@polimi.it</a>).</p>
+<p>Alessandra Ragni (<a href="mailto:alessandra.ragni@unibocconi.it" class="email">alessandra.ragni@unibocconi.it</a>), Giulia Romani, Chiara Masci (<a href="mailto:chiara.masci@unimi.it" class="email">chiara.masci@unimi.it</a>).</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
