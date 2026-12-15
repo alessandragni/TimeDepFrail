@@ -3,7 +3,7 @@ Type: Package
 Title: Time Dependent Shared Frailty Cox Model
 Version: 0.2.0
 Authors@R: c(
-    person("Alessandra", "Ragni", , "alessandra.ragni@unibocconi.it", role = c("aut", "cre"),
+    person("Alessandra", "Ragni", , "alessandra.ragni@polimi.it", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-3647-7340")),
     person("Giulia", "Romani", role = "aut"),
     person("Chiara", "Masci", , "chiara.masci@unimi.it", role = "aut",

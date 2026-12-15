@@ -99,6 +99,6 @@ Furthermore, also a support function suitable for the choice of the range of par
 
 
 ## Authors and maintainers of the code
-Alessandra Ragni (alessandra.ragni@unibocconi.it),
+Alessandra Ragni (alessandra.ragni@polimi.it),
 Giulia Romani,
 Chiara Masci (chiara.masci@unimi.it).
