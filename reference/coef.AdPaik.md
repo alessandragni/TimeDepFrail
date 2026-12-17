@@ -1,7 +1,8 @@
-# Extract Regression Coefficients
+# Extract the Coefficients for the 'Adapted Paik et Al.' Model
 
-Returns the estimated regression coefficients \\\boldsymbol{\beta}\\
-from a fitted adapted Paik model.
+Extracts the optimal \\\boldsymbol{\beta}\\ obtained with the
+time-dependent frailty model proposed in the 'Adapted Paik et al.'
+framework.
 
 ## Usage
 
@@ -14,8 +15,9 @@ coef(object, ...)
 
 - object:
 
-  A fitted model returned by
-  [`AdPaikModel()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaikModel.md).
+  An S3 object of class `AdPaik`, returned by the main model function
+  (`AdPaikModel`). This object contains all the optimal parameter
+  estimates.
 
 - ...:
 
@@ -23,7 +25,16 @@ coef(object, ...)
 
 ## Value
 
-A numeric vector of regression coefficients, named by covariate.
+A named list containing the coefficients.
+
+## Details
+
+The `coef.AdPaik` function extracts the coefficients from the
+`OptimalParameters` field in `object`.
+
+The function validates the structure of `object` and ensures
+compatibility with the expected model output. It throws an error if the
+object is malformed or inconsistent.
 
 ## Examples
 

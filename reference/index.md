@@ -12,13 +12,15 @@
   : Baseline Hazard Step-Function
 
 - [`coef(`*`<AdPaik>`*`)`](https://alessandragni.github.io/TimeDepFrail/reference/coef.AdPaik.md)
-  : Extract Regression Coefficients
+  : Extract the Coefficients for the 'Adapted Paik et Al.' Model
 
 - [`coefseAdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/coefseAdPaik.md)
-  : Extract Standard Errors of Regression Coefficients
+  : Extracts the Standard Errors of the Coefficients for the 'Adapted
+  Paik et Al.' Model
 
 - [`confint(`*`<AdPaik>`*`)`](https://alessandragni.github.io/TimeDepFrail/reference/confint.AdPaik.md)
-  : Confidence Intervals for Regression Coefficients
+  : Extracts the Confidence Intervals for the Coefficients for the
+  'Adapted Paik et Al.' Model
 
 - [`data_dropout`](https://alessandragni.github.io/TimeDepFrail/reference/data_dropout.md)
   : Dropout Dataset
