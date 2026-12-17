@@ -15,7 +15,11 @@ covariate + name of the level.
 ## Usage
 
 ``` r
-extract_dummy_variables(covariate, covariate_name)
+extract_dummy_variables(
+  covariate,
+  covariate_name,
+  levels_covariate = levels(factor(covariate))
+)
 ```
 
 ## Arguments
@@ -28,6 +32,10 @@ extract_dummy_variables(covariate, covariate_name)
 
   Name of the covariate, for assigning each dummy variable a proper
   name.
+
+- levels_covariate:
+
+  Observed levels in the order used to fit the model.
 
 ## Value
 

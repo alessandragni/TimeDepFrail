@@ -43,8 +43,11 @@ AdPaik_1D(
 - data:
 
   A data frame, or a matrix with named columns, containing the formula
-  variables. Supply complete observations; times and numeric covariates
-  must be finite. Characters use the first alphabetical level as
+  variables. Model columns must contain complete observations. Supply
+  finite numeric times at or after the first cut-point and finite values
+  for numeric covariates. Numeric strings are accepted as times, as in
+  `data_dropout`. Factor responses must be converted explicitly. Cluster
+  labels may be factors. Characters use the first alphabetical level as
   reference; factors use the first observed level in their supplied
   level order. Unused levels are dropped, and ordered factors also use
   dummy contrasts. No separate intercept is fitted.
@@ -59,9 +62,10 @@ AdPaik_1D(
 
 - index_param_to_vary:
 
-  Position in the full parameter vector, ordered as baseline
-  log-hazards, regression coefficients, \\\mu_1\\, \\\nu\\, then
-  interval-specific \\\gamma_k\\. The block lengths are \\(L,R,1,1,L)\\.
+  One-based integer position in the full parameter vector, ordered as
+  baseline log-hazards, regression coefficients, \\\mu_1\\, \\\nu\\,
+  then interval-specific \\\gamma_k\\. The block lengths are
+  \\(L,R,1,1,L)\\.
 
 - flag_optimal_params:
 
@@ -116,9 +120,9 @@ AdPaik_1D(
 
 ## Value
 
-An `AdPaik_1D` object containing `EstimatedParameter` and
-`OptimizedLoglikelihood`, numeric vectors of length `n_iter`. Plots are
-produced as a side effect when `flag_plot = TRUE`.
+A list containing `EstimatedParameter` and `OptimizedLoglikelihood`,
+numeric vectors of length `n_iter`. Plots are produced as a side effect
+when `flag_plot = TRUE`.
 
 ## Details
 

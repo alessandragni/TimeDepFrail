@@ -32,4 +32,4 @@ check.formula_terms(formula, data)
 
 ## Value
 
-An error if any condition is not satified.
+A list containing the response, cluster, and covariate column names.

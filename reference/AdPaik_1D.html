@@ -77,7 +77,10 @@ section of <code><a href="AdPaikModel.html">AdPaikModel()</a></code>.</p></dd>
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame, or a matrix with named columns, containing the formula
-variables. Supply complete observations; times and numeric covariates must be finite.
+variables. Model columns must contain complete observations. Supply finite numeric
+times at or after the first cut-point and finite values for numeric covariates.
+Numeric strings are accepted as times, as in <code>data_dropout</code>. Factor responses
+must be converted explicitly. Cluster labels may be factors.
 Characters use the first alphabetical level as reference; factors use the first
 observed level in their supplied level order. Unused levels are dropped, and
 ordered factors also use dummy contrasts. No separate intercept is fitted.</p></dd>
@@ -91,7 +94,7 @@ censoring time; a response equal to or beyond it contributes exposure but no eve
 
 
 <dt id="arg-index-param-to-vary">index_param_to_vary<a class="anchor" aria-label="anchor" href="#arg-index-param-to-vary"></a></dt>
-<dd><p>Position in the full parameter vector, ordered as
+<dd><p>One-based integer position in the full parameter vector, ordered as
 baseline log-hazards, regression coefficients, \(\mu_1\), \(\nu\), then
 interval-specific \(\gamma_k\). The block lengths are \((L,R,1,1,L)\).</p></dd>
 
@@ -147,7 +150,7 @@ one-dimensional maximization.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An <code>AdPaik_1D</code> object containing <code>EstimatedParameter</code> and
+    <p>A list containing <code>EstimatedParameter</code> and
 <code>OptimizedLoglikelihood</code>, numeric vectors of length <code>n_iter</code>.
 Plots are produced as a side effect when <code>flag_plot = TRUE</code>.</p>
     </div>

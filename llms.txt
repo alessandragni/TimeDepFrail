@@ -39,8 +39,8 @@ The dataset is composed of four variables:
 - `time_to_event`: The time (in semesters) when a student decides to
   drop out. Students who did not drop out during the follow-up period
   have the value 6.1, slightly beyond the end of follow-up: they are
-  right-censored at 6. Dropouts recorded exactly at 6.0 are also treated
-  as censored, since the last interval is \[5.8, 6.0).
+  right-censored at 6. The 29 dropouts recorded exactly at 6.0 are also
+  treated as censored, since the last interval is \[5.8, 6.0).
 - `group`: Categorical variable representing the student’s course of
   study, with 16 levels from CosA to CosP.
 

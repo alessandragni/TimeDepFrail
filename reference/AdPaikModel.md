@@ -40,8 +40,11 @@ AdPaikModel(
 - data:
 
   A data frame, or a matrix with named columns, containing the formula
-  variables. Supply complete observations; times and numeric covariates
-  must be finite. Characters use the first alphabetical level as
+  variables. Model columns must contain complete observations. Supply
+  finite numeric times at or after the first cut-point and finite values
+  for numeric covariates. Numeric strings are accepted as times, as in
+  `data_dropout`. Factor responses must be converted explicitly. Cluster
+  labels may be factors. Characters use the first alphabetical level as
   reference; factors use the first observed level in their supplied
   level order. Unused levels are dropped, and ordered factors also use
   dummy contrasts. No separate intercept is fitted.
@@ -125,7 +128,9 @@ for routine use. Its components are:
   the fit.
 
 - `Regressors`, `NRegressors`: names and number of coefficients after
-  categorical encoding.
+  categorical encoding. Duplicate labels receive numeric suffixes.
+  `CovariateLevels` records the categorical level order used for
+  prediction and contains NULL for numeric covariates.
 
 - `ClusterVariable`, `ClusterCodes`, `NClusters`: the grouping column,
   cluster labels, and number of clusters.

@@ -16,7 +16,7 @@ plot_post_frailty_est(
   ylab = "Values",
   main = "Posterior frailty estimates",
   cex = 0.7,
-  pch_type = seq(1, length(result$ClusterCodes)),
+  pch_type = rep_len(1:25, length(result$ClusterCodes)),
   color_bg = rep("black", length(result$ClusterCodes)),
   cex_legend = 0.7,
   pos_legend = "topright"
@@ -62,7 +62,7 @@ plot_post_frailty_est(
 - pch_type:
 
   Plotting symbols, one per cluster in `result$ClusterCodes` order.
-  Defaults to sequential symbols starting at 1.
+  Defaults to symbols 1 through 25, repeated as needed.
 
 - color_bg:
 

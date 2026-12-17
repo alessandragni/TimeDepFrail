@@ -76,7 +76,10 @@ section of <code>AdPaikModel()</code>.</p></dd>
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame, or a matrix with named columns, containing the formula
-variables. Supply complete observations; times and numeric covariates must be finite.
+variables. Model columns must contain complete observations. Supply finite numeric
+times at or after the first cut-point and finite values for numeric covariates.
+Numeric strings are accepted as times, as in <code>data_dropout</code>. Factor responses
+must be converted explicitly. Cluster labels may be factors.
 Characters use the first alphabetical level as reference; factors use the first
 observed level in their supplied level order. Unused levels are dropped, and
 ordered factors also use dummy contrasts. No separate intercept is fitted.</p></dd>
@@ -149,7 +152,9 @@ fixed, use <code><a href="https://rdrr.io/r/base/Random.html" class="external-li
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>AdPaik</code>. Prefer the extractors listed under See Also
 for routine use. Its components are:</p><ul><li><p><code>formula</code>, <code>dataset</code>: the input formula and original columns used in the fit.</p></li>
-<li><p><code>Regressors</code>, <code>NRegressors</code>: names and number of coefficients after categorical encoding.</p></li>
+<li><p><code>Regressors</code>, <code>NRegressors</code>: names and number of coefficients after categorical encoding.
+Duplicate labels receive numeric suffixes. <code>CovariateLevels</code> records the categorical
+level order used for prediction and contains NULL for numeric covariates.</p></li>
 <li><p><code>ClusterVariable</code>, <code>ClusterCodes</code>, <code>NClusters</code>: the grouping column, cluster labels,
 and number of clusters.</p></li>
 <li><p><code>TimeDomain</code>, <code>NIntervals</code>, <code>NObservations</code>: cut-points, number of intervals,

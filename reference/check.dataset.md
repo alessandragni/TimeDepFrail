@@ -1,7 +1,8 @@
-# Check Presence of NULL or NaN Element Value in the Dataset
+# Validate Model Columns
 
-The method controls that the dataset does not contain 'NULL', 'null',
-'NaN' or 'nan' value.
+Checks the types and completeness of the columns used by the model,
+including finite numeric values and missing-value markers in categorical
+columns.
 
 ## Usage
 
