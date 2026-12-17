@@ -1,8 +1,7 @@
-# Extracts the Confidence Intervals for the Coefficients for the 'Adapted Paik et Al.' Model
+# Confidence Intervals for Regression Coefficients
 
-Extracts the confidence intervals for \\\boldsymbol{\beta}\\ obtained
-with the time-dependent frailty model proposed in the 'Adapted Paik et
-al.' framework.
+Computes Wald confidence intervals for the regression coefficients
+\\\boldsymbol{\beta}\\ of a fitted adapted Paik model.
 
 ## Usage
 
@@ -15,16 +14,13 @@ confint(object, parm = NULL, level = 0.95, ...)
 
 - object:
 
-  An S3 object of class `AdPaik`, returned by the main model function
-  (`AdPaikModel`). This object contains all the optimal parameter
-  estimates.
+  A fitted model returned by
+  [`AdPaikModel()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaikModel.md).
 
 - parm:
 
-  A specification of which parameters are to be given confidence
-  intervals, either a vector of numbers or a vector of names. Defaults
-  to NULL, and all parameters are considered. Changing it is not
-  supported for this model. It will be ignored.
+  Not used. All regression coefficients are included. A non-NULL value
+  is ignored with a warning.
 
 - level:
 
@@ -32,21 +28,21 @@ confint(object, parm = NULL, level = 0.95, ...)
 
 - ...:
 
-  Additional arguments to be passed to other methods.
+  Additional arguments (ignored).
 
 ## Value
 
-A named list containing the categories of the standard errors for the
-optimal parameters.
+A numeric matrix with one row per regression coefficient and two columns
+containing the lower and upper confidence limits. Row names identify the
+covariates; column names give the corresponding percentages.
 
 ## Details
 
-The `confint.AdPaik` function extracts the standard errors for the beta
-coefficients from the `ParametersCI` field in `object`.
-
-The function validates the structure of `object` and ensures
-compatibility with the expected model output. It throws an error if the
-object is malformed or inconsistent.
+Intervals are computed at the requested confidence level using the
+fitted coefficients and their standard errors. When parameters are at
+optimization bounds, intervals for the remaining parameters are
+conditional on those boundary values. Coefficients without standard
+errors have `NA` limits.
 
 ## Examples
 
@@ -67,7 +63,7 @@ result <- AdPaikModel(formula, data_small, time_axis,
                       categories_range_min, categories_range_max, n_extrarun = 10)
 #> Warning: Parameter standard errors and Wald intervals are conditional on parameters at or near an optimization boundary (parameter indices: 8, 9, 10). These parameters are treated as known and have NA standard errors; the reported uncertainty ignores their estimation.
 
-# Extract the coefficients
+# Compute confidence intervals
 confint(result)
 #>                 2.5 %     97.5 %
 #> GenderMale -0.0889196  0.6187295

@@ -1,8 +1,7 @@
-# Extracts the Standard Errors of the Coefficients for the 'Adapted Paik et Al.' Model
+# Extract Standard Errors of Regression Coefficients
 
-Extracts the standard errors for \\\boldsymbol{\beta}\\ obtained with
-the time-dependent frailty model proposed in the 'Adapted Paik et al.'
-framework.
+Returns the standard errors of the regression coefficients
+\\\boldsymbol{\beta}\\ from a fitted adapted Paik model.
 
 ## Usage
 
@@ -14,23 +13,18 @@ coefseAdPaik(object)
 
 - object:
 
-  An S3 object of class `AdPaik`, returned by the main model function
-  (`AdPaikModel`). This object contains all the optimal parameter
-  estimates.
+  A fitted model returned by
+  [`AdPaikModel()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaikModel.md).
 
 ## Value
 
-A named list containing the categories of the standard errors for the
-optimal parameters.
+A numeric vector of standard errors, named by covariate, with `NA` where
+a standard error could not be computed.
 
 ## Details
 
-The `se.coef` function extracts the standard errors for the estimated
-parameters from the `StandardErrorParameters` field in `object`.
-
-The function validates the structure of `object` and ensures
-compatibility with the expected model output. It throws an error if the
-object is malformed or inconsistent.
+When parameters are at optimization bounds, standard errors for the
+remaining parameters are conditional on those boundary values.
 
 ## Examples
 
@@ -51,7 +45,7 @@ result <- AdPaikModel(formula, data_small, time_axis,
                       categories_range_min, categories_range_max, n_extrarun = 10)
 #> Warning: Parameter standard errors and Wald intervals are conditional on parameters at or near an optimization boundary (parameter indices: 8, 9, 10). These parameters are treated as known and have NA standard errors; the reported uncertainty ignores their estimation.
 
-# Extract the coefficients
+# Extract standard errors
 coefseAdPaik(result)
 #> GenderMale       CFUP 
 #> 0.18166745 0.09357522 

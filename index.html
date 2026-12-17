@@ -47,7 +47,7 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="timedepfrail-time-dependent-shared-frailty-cox-models-in-r">TimeDepFrail: Time-Dependent Shared Frailty Cox Models in R<a class="anchor" aria-label="anchor" href="#timedepfrail-time-dependent-shared-frailty-cox-models-in-r"></a>
 </h1></div>
-<p>TimeDepFrail is an R package for fitting and analyzing Time-Dependent Shared Frailty Cox Models. These models extend the traditional Shared (Gamma) Frailty Cox Models by incorporating a time-dependent frailty component, making it a robust tool for studying how unexplained heterogeneity in data evolves over time.</p>
+<p>TimeDepFrail fits shared frailty Cox models with a time-dependent frailty component.</p>
 <p>This package implements the method discussed in “Centre-Effect on Survival After Bone Marrow Transplantation: Application of Time-Dependent Frailty Models” by C.M. Wintrebert et al. (2004).</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
@@ -62,7 +62,7 @@
 <h2 id="dataset-data_dropout">Dataset <code>data_dropout</code>
 <a class="anchor" aria-label="anchor" href="#dataset-data_dropout"></a>
 </h2>
-<p>The <code>data_dropout</code> dataset is used to exemplify the package. It tracks the academic progress of students enrolled in 2012 over three academic years (six semesters). This dataset aims to explore the factors leading to student dropout.</p>
+<p>The examples use <code>data_dropout</code>, which records dropout times and covariates for students enrolled in 2012, followed over three academic years (six semesters).</p>
 <p>The dataset is composed of four variables:</p>
 <ul>
 <li>
@@ -109,7 +109,7 @@
 <p>With the full dataset and ten intervals, this single-start fit takes about 4 minutes on a recent laptop. The examples in the help pages (e.g., <code><a href="reference/AdPaikModel.html">?AdPaikModel</a></code>) fit a smaller version of the model, on six groups and three intervals, in a few seconds.</p>
 <p>The log-likelihood is maximized by a coordinate-wise search, one parameter at a time, followed by a <em>boundary flip</em> step for the interval-specific frailty parameters that end at a bound of their range. The search can be repeated from several starting points with the arguments <code>n_starts</code> and <code>n_cores</code> (e.g., <code>n_starts = 37, n_cores = 9</code>): further starts keep the baseline and regression parameters of the best fit and redraw the frailty parameters, and they run in parallel where forking is available (not on Windows). The results are reproducible after <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>, and the log-likelihood, number of runs and status of each start are stored in <code>result$Starts</code>.</p>
 <p>The package is described in the accompanying paper, available on arXiv: A. Ragni, G. Romani and C. Masci, <em>TimeDepFrail: Time-Dependent Shared Frailty Cox Models in R</em>, <a href="https://arxiv.org/abs/2501.12718" class="external-link">arXiv:2501.12718</a>. The code reproducing the analyses of the paper is in <code>Examples/ReplicationCode.R</code> and requires version 0.2.0 or later.</p>
-<p>Additionally, for guidance on selecting model parameters such as <code>time_axis</code>, <code>categories_range_min</code> and <code>categories_range_max</code>, we recommend basing these choices on insights gained after fitting a Time-Unvarying Shared Frailty model. An example is given in Appendix A of the accompanying paper.</p>
+<p>A time-invariant shared frailty model can help guide the choice of <code>time_axis</code> and the parameter bounds in <code>categories_range_min</code> and <code>categories_range_max</code>. See Appendix A of the accompanying paper for an example.</p>
 </div>
 <div class="section level2">
 <h2 id="analyzing-results">Analyzing results<a class="anchor" aria-label="anchor" href="#analyzing-results"></a>
@@ -125,8 +125,7 @@
 <li>Conditional Survival Function: <code><a href="reference/survivalAdPaik.html">survivalAdPaik()</a></code> and <code><a href="reference/plot_survivalAdPaik.html">plot_survivalAdPaik()</a></code>
 </li>
 </ul>
-<p>These methods provide insightful visualizations and summaries to help you interpret your model results effectively.</p>
-<p>Furthermore, also a support function suitable for the choice of the range of parameters and analysis of the 1D log-likelihood is available, <code><a href="reference/AdPaik_1D.html">AdPaik_1D()</a></code>.</p>
+<p>Use <code><a href="reference/AdPaik_1D.html">AdPaik_1D()</a></code> to inspect one-dimensional log-likelihood slices and help choose parameter bounds.</p>
 </div>
 <div class="section level2">
 <h2 id="to-be-aware-of">To be aware of<a class="anchor" aria-label="anchor" href="#to-be-aware-of"></a>

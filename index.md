@@ -1,10 +1,7 @@
 # TimeDepFrail: Time-Dependent Shared Frailty Cox Models in R
 
-TimeDepFrail is an R package for fitting and analyzing Time-Dependent
-Shared Frailty Cox Models. These models extend the traditional Shared
-(Gamma) Frailty Cox Models by incorporating a time-dependent frailty
-component, making it a robust tool for studying how unexplained
-heterogeneity in data evolves over time.
+TimeDepFrail fits shared frailty Cox models with a time-dependent
+frailty component.
 
 This package implements the method discussed in “Centre-Effect on
 Survival After Bone Marrow Transplantation: Application of
@@ -25,10 +22,9 @@ You can install the public development version from `GitHub`:
 
 ## Dataset `data_dropout`
 
-The `data_dropout` dataset is used to exemplify the package. It tracks
-the academic progress of students enrolled in 2012 over three academic
-years (six semesters). This dataset aims to explore the factors leading
-to student dropout.
+The examples use `data_dropout`, which records dropout times and
+covariates for students enrolled in 2012, followed over three academic
+years (six semesters).
 
 The dataset is composed of four variables:
 
@@ -124,11 +120,10 @@ Frailty Cox Models in R*,
 reproducing the analyses of the paper is in `Examples/ReplicationCode.R`
 and requires version 0.2.0 or later.
 
-Additionally, for guidance on selecting model parameters such as
-`time_axis`, `categories_range_min` and `categories_range_max`, we
-recommend basing these choices on insights gained after fitting a
-Time-Unvarying Shared Frailty model. An example is given in Appendix A
-of the accompanying paper.
+A time-invariant shared frailty model can help guide the choice of
+`time_axis` and the parameter bounds in `categories_range_min` and
+`categories_range_max`. See Appendix A of the accompanying paper for an
+example.
 
 ## Analyzing results
 
@@ -169,12 +164,10 @@ fitted model:
   and
   [`plot_survivalAdPaik()`](https://alessandragni.github.io/TimeDepFrail/reference/plot_survivalAdPaik.md)
 
-These methods provide insightful visualizations and summaries to help
-you interpret your model results effectively.
-
-Furthermore, also a support function suitable for the choice of the
-range of parameters and analysis of the 1D log-likelihood is available,
-[`AdPaik_1D()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaik_1D.md).
+Use
+[`AdPaik_1D()`](https://alessandragni.github.io/TimeDepFrail/reference/AdPaik_1D.md)
+to inspect one-dimensional log-likelihood slices and help choose
+parameter bounds.
 
 ## To be aware of
 
