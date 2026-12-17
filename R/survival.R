@@ -44,52 +44,46 @@ survivalAdPaik <- function(result, time_points = result$TimeDomain[-1]) {
   # Check for valid input
   if (!inherits(result, "AdPaik")) stop("'result' must be of class 'AdPaik'.")
   
-  data = data.frame(result$dataset)
-  if (!is.data.frame(data)) stop("'data' must be a data frame.")
-  
-  # Extract beta coefficients and formula
-  beta <- coef.AdPaik(result)  # Extract coefficients
-  # names(coef(result)$beta) # Extract names
-  full_formula <- result$formula  # Extract the full formula
-  
-  # Extract covariates excluding cluster terms
-  terms_object <- terms(full_formula)
-  covariates <- attr(terms_object, "term.labels")
-  covariates_nocluster <- covariates[!grepl("^cluster\\(", covariates)]
-  
-  # Reconstruct exactly the contrasts used in fitting, including factor level order.
-  design_matrix <- adpaik_design_matrix(data, covariates_nocluster)
-  if (is.null(names(beta)) || !all(names(beta) %in% colnames(design_matrix))) {
-    stop("Covariates do not match the fitted coefficients; refit the model with the current version.")
+  data <- as.data.frame(result$dataset, optional = TRUE, stringsAsFactors = FALSE)
+  beta <- coef.AdPaik(result)
+  covariate_levels <- result$CovariateLevels
+  if (is.null(covariate_levels)) {
+    parts <- check.formula_terms(result$formula, data)
+    covariate_levels <- adpaik_covariate_levels(data, parts$covariates)
   }
-  design_matrix <- design_matrix[, names(beta), drop = FALSE]
+  design <- adpaik_design_matrix(data, covariate_levels)
+  # Legacy fits may have duplicate labels. Their original column order is
+  # retained when it matches exactly; character subscripting would repeat columns.
+  if (!identical(names(beta), colnames(design))) {
+    labels <- make.unique(colnames(design))
+    if (length(beta) != length(labels) || anyDuplicated(names(beta)) ||
+        !setequal(names(beta), labels))
+      stop("Covariates do not match the fitted coefficients; refit the model.")
+    design <- design[, match(names(beta), labels), drop = FALSE]
+  }
+  linear_predictor <- as.numeric(design %*% beta)
 
-  # Compute the linear predictor and exponentiate
-  linear_predictor <- as.matrix(design_matrix) %*% beta
-  exp_linear_predictor <- exp(c(linear_predictor))
-  
   if (!is.numeric(time_points) || length(time_points) == 0 || any(!is.finite(time_points)))
     stop("'time_points' must be a vector of finite times.")
   if (any(time_points < min(result$TimeDomain) | time_points > max(result$TimeDomain)))
     stop("'time_points' must lie within the fitted time domain; extrapolation is not supported.")
 
-  # Partial exposure e_k(t), as used by the likelihood and the posterior estimates
-  n_intervals <- result$NIntervals
-  exposure <- matrix(0, length(time_points), n_intervals)
-  for(m in seq_along(time_points)){
-    for(k in 1:n_intervals)
-      exposure[m,k] <- time_int_eval(time_points[m], k, result$TimeDomain)
-  }
-
-  # Compute the cumulative hazard of each group at each requested time
-  exp_phi <- exp(result$OptimalParameters[1:n_intervals])  # Baseline hazard parameters
-  posterior_frailty <- result$PosteriorFrailtyEstimates$Z  # Posterior frailty estimates
-  cum_hazard_group <- t(t(posterior_frailty) * exp_phi) %*% t(exposure)
-
-  # Expand the group cumulative hazard to the individuals belonging to each group
   group_variable <- data[[result$ClusterVariable]]
   group_index <- match(as.character(group_variable), as.character(result$ClusterCodes))
-  cum_hazard <- exp_linear_predictor * cum_hazard_group[group_index, , drop = FALSE]
+  intervals <- seq_len(result$NIntervals)
+  phi <- result$OptimalParameters[intervals]
+  log_group_hazard <- sweep(log(result$PosteriorFrailtyEstimates$Z), 2L, phi, "+")
+  cum_hazard <- matrix(0, nrow(data), length(time_points))
+  for (m in seq_along(time_points)) {
+    exposure <- pmax(0, pmin(time_points[m], result$TimeDomain[-1L]) -
+                       result$TimeDomain[intervals])
+    active <- exposure > 0
+    if (any(active)) {
+      terms <- sweep(log_group_hazard[, active, drop = FALSE], 2L, log(exposure[active]), "+")
+      log_cumulative <- apply(terms, 1L, frailty_log_sum)
+      cum_hazard[, m] <- exp(linear_predictor + log_cumulative[group_index])
+    }
+  }
 
   survival = data.frame('group'=group_variable, 'survival'=exp(-cum_hazard))
   rownames(survival) = seq_len(nrow(survival))

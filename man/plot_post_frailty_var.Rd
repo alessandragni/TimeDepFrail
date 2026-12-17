@@ -14,7 +14,7 @@ plot_post_frailty_var(
   ylab = "Values",
   main = "Posterior frailty variances",
   cex = 0.7,
-  pch_type = seq(1, length(result$ClusterCodes)),
+  pch_type = rep_len(1:25, length(result$ClusterCodes)),
   color_bg = rep("black", length(result$ClusterCodes)),
   cex_legend = 0.7,
   pos_legend = "topright"
@@ -39,7 +39,7 @@ the legend; with \code{flag_alpha = TRUE}, defaults to \code{c(0.95, 1.05)}.}
 \item{cex}{Point size relative to the default.}
 
 \item{pch_type}{Plotting symbols, one per cluster in \code{result$ClusterCodes} order.
-Defaults to sequential symbols starting at 1.}
+Defaults to symbols 1 through 25, repeated as needed.}
 
 \item{color_bg}{Colors, one per cluster in \code{result$ClusterCodes} order.
 Used as point fill colors for symbols supporting a fill and as legend colors.

@@ -13,29 +13,9 @@
 
 check.time_axis <- function(time_axis){
   
-  # Check structure of time_axis
-  if(! is.vector(time_axis))
-    stop("'time_axis' input variable must be a vector.")
-  
-  # Check all elements of the time_axis vector are non-negative
-  # Check length is greater than 1
-  length_time_axis <- length(time_axis)
-  
-  if(length_time_axis <= 1)
-    stop("'time_axis' input variable must have at least 2 elements.")
-  
-  for(k in 1:length_time_axis){
-    if(time_axis[k] < 0)
-      stop("Negative element in 'time_axis' input variable.")
-  }
-  
-  # Check the time_axis vector is properly ordered
-  first_time <- time_axis[1]
-  for(k in 2:length_time_axis){
-    if(first_time >= time_axis[k])
-      stop("Not ordered 'time_axis' input variable.")
-    first_time <- time_axis[k]
-  }
+  if (!is.numeric(time_axis) || !is.vector(time_axis) || length(time_axis) < 2L ||
+      any(!is.finite(time_axis)) || any(time_axis < 0) || any(diff(time_axis) <= 0))
+    stop("'time_axis' must contain at least two finite, non-negative, strictly increasing cut-points.")
 }
 #-------------------------------------------------------------------------------
 #' @title
@@ -229,7 +209,7 @@ check.post_frailty_centre <- function(post_frailty_est, centre_codes){
 
 check.centre <- function(centre){
   # Check that it is a vector
-  if(! is.vector(centre))
+  if (!(is.vector(centre) || is.factor(centre)))
     stop("Wrong structure for 'cluster' variable.")
   
   # Extract levels from input variable and compute number of centres
@@ -404,54 +384,53 @@ check.pos_frailty_sd <- function(sd, n_intervals){
 #' @param formula Formula object specifying the relationship between the time-to-event, the covariates and the cluster variables.
 #' @param data Dataset in which these variables can be found.
 #'
-#' @return An error if any condition is not satified.
+#' @return A list containing the response, cluster, and covariate column names.
 #' 
 #' @keywords internal
 
 check.formula_terms <- function(formula, data){
-  # Extract terms from the formula object
   terms_object <- terms(formula, specials = "cluster", data = data)
-
-  # Check response
-  response <- attr(terms_object, "response")
-  if( response != 1)
+  variables <- as.list(attr(terms_object, "variables"))[-1L]
+  if (attr(terms_object, "response") != 1L)
     stop("No response (left hand side) in the formula object.")
+  if (!is.symbol(variables[[1L]]))
+    stop("The response must be a single column name.")
 
-  # Check cluster, which may appear anywhere on the right hand side
   cluster_index <- attr(terms_object, "specials")$cluster
-  if(is.null(cluster_index))
+  if (!length(cluster_index))
     stop("No 'cluster' variable in the formula object.")
-  if(length(cluster_index) > 1)
+  if (length(cluster_index) != 1L)
     stop("Only one 'cluster()' term is allowed in the formula object.")
+  cluster <- variables[[cluster_index]]
+  if (length(cluster) != 2L || !is.symbol(cluster[[2L]]))
+    stop("'cluster()' must contain a single column name.")
 
-  # Check covariates
-  parts <- formula_parts(formula, data)
-  if(length(parts$covariates) == 0)
-    stop("At least one covariate is required in addition to the 'cluster()' term.")
-
-  # Check formula variables contained in data: covariates must be column names,
-  # since transformations and interactions are not supported
-  missing_vars <- setdiff(c(parts$response, parts$cluster, parts$covariates), colnames(data))
-  if(length(missing_vars))
-    stop("Variable(s) ", paste0("'", missing_vars, "'", collapse = ", "),
-         " not contained in the dataset. Covariates must be column names of 'data'; ",
-         "transformations and interactions are not supported.")
-
-  check.centre(data[, parts$cluster])
-}
-
-# Response, cluster and covariate names of a model formula. The cluster term is
-# identified through the 'cluster' special, so its position in the formula is irrelevant.
-formula_parts <- function(formula, data){
-  terms_object <- terms(formula, specials = "cluster", data = data)
-  variables <- as.list(attr(terms_object, "variables"))[-1]
-  cluster_index <- attr(terms_object, "specials")$cluster
+  factors <- attr(terms_object, "factors")
   labels <- attr(terms_object, "term.labels")
-  cluster_label <- deparse(variables[[cluster_index[1]]])
-  list(response = all.vars(variables[[attr(terms_object, "response")]]),
-       cluster = all.vars(variables[[cluster_index[1]]]),
-       covariates = labels[labels != cluster_label])
+  if (any(attr(terms_object, "order") != 1L) || length(attr(terms_object, "offset")) ||
+      !length(labels) || !any(factors[cluster_index, ]))
+    stop("Use additive column names and a standalone 'cluster()' term.")
+  # For additive terms each column of the factors matrix identifies one variable.
+  term_index <- match(labels, rownames(factors))
+  cov_index <- term_index[term_index != cluster_index]
+  if (!length(cov_index))
+    stop("At least one covariate is required in addition to the 'cluster()' term.")
+  for (i in cov_index) {
+    if (!is.symbol(variables[[i]]))
+      stop("Term '", rownames(factors)[i], "' not contained as a bare column name; ",
+           "transformations are not supported.")
+  }
+  parts <- list(response = as.character(variables[[1L]]), cluster = as.character(cluster[[2L]]),
+                covariates = vapply(variables[cov_index], as.character, character(1)))
+  columns <- unlist(parts, use.names = FALSE)
+  missing_vars <- setdiff(columns, colnames(data))
+  if (length(missing_vars))
+    stop("Variable(s) ", paste(missing_vars, collapse = ", "), " not contained in the dataset.")
+  if (any(columns %in% colnames(data)[duplicated(colnames(data))]))
+    stop("Model variables must identify unique columns in 'data'.")
+  parts
 }
+
 #-------------------------------------------------------------------------------
 #' @title
 #' Check Correctness of Parameters Categories
@@ -622,10 +601,11 @@ check.params_range <- function(params_range, n_params){
 }
 #-------------------------------------------------------------------------------
 #' @title 
-#' Check Presence of NULL or NaN Element Value in the Dataset
+#' Validate Model Columns
 #' 
 #' @description
-#' The method controls that the dataset does not contain 'NULL', 'null', 'NaN' or 'nan' value.
+#' Checks the types and completeness of the columns used by the model, including
+#' finite numeric values and missing-value markers in categorical columns.
 #' 
 #' @param data Dataset (dataframe)
 #'
@@ -634,19 +614,14 @@ check.params_range <- function(params_range, n_params){
 #' @keywords internal
 
 check.dataset <- function(data){
-  # Extract information from input variable
-  n_col <- dim(data)[2]
-  n_row <- dim(data)[1]
-  
-  # Check there are no null or nan value in the dataset
-  for(j in 1:n_col){
-    for(i in 1:n_row){
-      if((data[i,j] == 'NaN') || (data[i,j] == 'nan') || 
-         (data[i,j] == 'null') || (data[i,j] == 'NULL')){
-        msg <- paste('Element in position (', i, ',',j,') is null or nan.')
-        stop(msg)
-      }
-    }
+  for (name in names(data)) {
+    values <- data[[name]]
+    if (!is.atomic(values) || !is.null(dim(values)) ||
+        !(is.numeric(values) || is.factor(values) || is.character(values) || is.logical(values)))
+      stop("Unsupported column type for model variable '", name, "'.")
+    if (anyNA(values) || (is.numeric(values) && any(!is.finite(values))) ||
+        ((is.character(values) || is.factor(values)) && any(values %in% c("NaN", "nan", "null", "NULL"))))
+      stop("Model variable '", name, "' contains a missing or non-finite value.")
   }
 }
 #-------------------------------------------------------------------------------
@@ -667,8 +642,9 @@ check.dataset <- function(data){
 
 check.index <- function(index, n_params){
   # Control existence of the input index
-  if((index < 0) || (index > n_params)){
-    stop('Provided index out of range.')
+  if (!is.numeric(index) || !is.null(dim(index)) || length(index) != 1L || !is.finite(index) ||
+      index != trunc(index) || index < 1L || index > n_params) {
+    stop('The parameter index must be a single integer between 1 and ', n_params, '.')
   }
 }
 #-------------------------------------------------------------------------------

@@ -13,6 +13,8 @@
 #' @param covariate Categorical dataset covariate, with at least 2 levels.
 #' @param covariate_name Name of the covariate, for assigning each dummy variable a proper name.
 #'
+#' @param levels_covariate Observed levels in the order used to fit the model.
+#'
 #' @return S3 object of class 'DummyData', composed of three elements. See details.
 #'
 #' @details
@@ -25,12 +27,9 @@
 #' 
 #' @keywords internal
 
-extract_dummy_variables <- function(covariate, covariate_name){
+extract_dummy_variables <- function(covariate, covariate_name, levels_covariate = levels(factor(covariate))){
   # Extract number of individuals
   n_individuals <- length(covariate)
-  
-  #Extract levels from covariate vector
-  levels_covariate <- levels(factor(covariate))
   
   # Compute the number of levels
   n_levels_covariate <- length(levels_covariate)
@@ -73,11 +72,20 @@ extract_dummy_variables <- function(covariate, covariate_name){
 
 # Shared design matrix for the supported additive, column-name covariates.
 # Explicit contrasts avoid dependence on options("contrasts") and preserve factor order.
-adpaik_design_matrix <- function(data, covariates) {
-  columns <- lapply(covariates, function(name) {
-    values <- data[, name]
-    if (is.character(values) || is.factor(values)) {
-      extract_dummy_variables(values, name)$DummyMatrix
+adpaik_covariate_levels <- function(data, covariates) {
+  lapply(data[covariates], function(x) {
+    if (is.character(x) || is.factor(x)) levels(factor(x))
+  })
+}
+
+adpaik_design_matrix <- function(data, covariate_levels) {
+  columns <- lapply(names(covariate_levels), function(name) {
+    values <- data[[name]]
+    fitted_levels <- covariate_levels[[name]]
+    if (!is.null(fitted_levels)) {
+      if (!all(values %in% fitted_levels))
+        stop("Unexpected level for fitted covariate '", name, "'.")
+      extract_dummy_variables(values, name, fitted_levels)$DummyMatrix
     } else {
       matrix(as.numeric(values), ncol = 1L, dimnames = list(NULL, name))
     }

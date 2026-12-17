@@ -112,7 +112,7 @@ plot_bas_hazard <- function(result,
 #' @param main Plot title.
 #' @param cex Point size relative to the default.
 #' @param pch_type Plotting symbols, one per cluster in `result$ClusterCodes` order.
-#' Defaults to sequential symbols starting at 1.
+#' Defaults to symbols 1 through 25, repeated as needed.
 #' @param color_bg Colors, one per cluster in `result$ClusterCodes` order.
 #' Used as point fill colors for symbols supporting a fill and as legend colors.
 #' Defaults to black for every cluster.
@@ -153,7 +153,7 @@ plot_post_frailty_est <- function(result,
                                   xlim = NULL, ylim = NULL,
                                   xlab = "Time", ylab = "Values", main = "Posterior frailty estimates",
                                   cex = 0.7,
-                                  pch_type = seq(1, length(result$ClusterCodes)),
+                                  pch_type = rep_len(1:25, length(result$ClusterCodes)),
                                   color_bg = rep("black", length(result$ClusterCodes)),
                                   cex_legend = 0.7, pos_legend = "topright"){
 
@@ -206,14 +206,10 @@ plot_post_frailty_est <- function(result,
          pch = pch_type[1], bg = color_bg[1], cex = cex,
          main = main, xlab = xlab, ylab = ylab,
          xlim = xlim, ylim = ylim)
-    for(k in 1:(n_intervals-1))
-      lines(c(midpoints[k],midpoints[k+1]), c(post_frailty[1,k], post_frailty[1,k+1]))
-    for(i in 2:n_centres){
-      for(k in 1:(n_intervals-1)){
-        points(midpoints[k], post_frailty[i,k], pch = pch_type[i], bg = color_bg[i], cex = cex)
-        points(midpoints[k+1], post_frailty[i,k+1], pch = pch_type[i], bg = color_bg[i], cex = cex)
-        lines(c(midpoints[k],midpoints[k+1]), c(post_frailty[i,k], post_frailty[i,k+1]))
-      }
+    for (i in seq_len(n_centres)) {
+      lines(midpoints, post_frailty[i, ])
+      if (i > 1L)
+        points(midpoints, post_frailty[i, ], pch = pch_type[i], bg = color_bg[i], cex = cex)
     }
   } else {
     if(is.null(xlim))
@@ -229,7 +225,7 @@ plot_post_frailty_est <- function(result,
     }
   }
   
-  if(is.vector(pos_legend))
+  if(!is.character(pos_legend))
     legend(pos_legend[1], pos_legend[2], legend = centre_codes, col = color_bg,
            pch = pch_type, pt.bg = color_bg, cex = cex_legend)
   if(is.character(pos_legend))
@@ -262,7 +258,7 @@ plot_post_frailty_est <- function(result,
 #' @param main Plot title.
 #' @param cex Point size relative to the default.
 #' @param pch_type Plotting symbols, one per cluster in `result$ClusterCodes` order.
-#' Defaults to sequential symbols starting at 1.
+#' Defaults to symbols 1 through 25, repeated as needed.
 #' @param color_bg Colors, one per cluster in `result$ClusterCodes` order.
 #' Used as point fill colors for symbols supporting a fill and as legend colors.
 #' Defaults to black for every cluster.
@@ -303,7 +299,7 @@ plot_post_frailty_var <- function(result,
                                   xlim = NULL, ylim = NULL,
                                   xlab = "Time", ylab = "Values", main = "Posterior frailty variances",
                                   cex = 0.7,
-                                  pch_type = seq(1, length(result$ClusterCodes)),
+                                  pch_type = rep_len(1:25, length(result$ClusterCodes)),
                                   color_bg = rep("black", length(result$ClusterCodes)),
                                   cex_legend = 0.7, pos_legend = "topright"){
   
@@ -354,14 +350,10 @@ plot_post_frailty_var <- function(result,
          pch = pch_type[1], bg = color_bg[1], cex = cex,
          main = main, xlab = xlab, ylab = ylab,
          xlim = xlim, ylim = ylim)
-    for(k in 1:(n_intervals-1))
-      lines(c(midpoints[k],midpoints[k+1]), c(post_frailty[1,k], post_frailty[1,k+1]))
-    for(i in 2:n_centres){
-      for(k in 1:(n_intervals-1)){
-        points(midpoints[k], post_frailty[i,k], pch = pch_type[i], bg = color_bg[i], cex = cex)
-        points(midpoints[k+1], post_frailty[i,k+1], pch = pch_type[i], bg = color_bg[i], cex = cex)
-        lines(c(midpoints[k],midpoints[k+1]), c(post_frailty[i,k], post_frailty[i,k+1]))
-      }
+    for (i in seq_len(n_centres)) {
+      lines(midpoints, post_frailty[i, ])
+      if (i > 1L)
+        points(midpoints, post_frailty[i, ], pch = pch_type[i], bg = color_bg[i], cex = cex)
     }
   } else {
     if(is.null(xlim))
@@ -377,7 +369,7 @@ plot_post_frailty_var <- function(result,
     }
   }
   
-  if(is.vector(pos_legend))
+  if(!is.character(pos_legend))
     legend(pos_legend[1], pos_legend[2], legend = centre_codes, col = color_bg,
            pch = pch_type, pt.bg = color_bg, cex = cex_legend)
   if(is.character(pos_legend))
@@ -496,7 +488,7 @@ plot_frailty_sd <- function(result, flag_full = TRUE, flag_variance = FALSE,
   plot(midpoints[1], values[1], pch = pch, bg = color_bg,
        xlab = xlab, ylab = ylab, main = main,
        xlim = xlim, ylim = ylim)
-  for (k in 2:(L)){
+  for (k in seq_len(L)[-1L]){
     points(midpoints[k], values[k], pch = pch, bg = color_bg, cex = cex_points)
     lines(c(midpoints[k-1],midpoints[k]), c(values[k-1], values[k]))
   }

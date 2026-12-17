@@ -12,7 +12,7 @@ check.formula_terms(formula, data)
 \item{data}{Dataset in which these variables can be found.}
 }
 \value{
-An error if any condition is not satified.
+A list containing the response, cluster, and covariate column names.
 }
 \description{
 The function controls that the terms composing the formula object provided in input to the main model are correct.

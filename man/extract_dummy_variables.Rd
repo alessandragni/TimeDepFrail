@@ -4,12 +4,18 @@
 \alias{extract_dummy_variables}
 \title{Transform Categorical Covariate into Dummy Variables}
 \usage{
-extract_dummy_variables(covariate, covariate_name)
+extract_dummy_variables(
+  covariate,
+  covariate_name,
+  levels_covariate = levels(factor(covariate))
+)
 }
 \arguments{
 \item{covariate}{Categorical dataset covariate, with at least 2 levels.}
 
 \item{covariate_name}{Name of the covariate, for assigning each dummy variable a proper name.}
+
+\item{levels_covariate}{Observed levels in the order used to fit the model.}
 }
 \value{
 S3 object of class 'DummyData', composed of three elements. See details.

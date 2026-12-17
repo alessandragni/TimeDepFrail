@@ -29,7 +29,10 @@ and administrative censoring as described in the Observation times and censoring
 section of \code{\link[=AdPaikModel]{AdPaikModel()}}.}
 
 \item{data}{A data frame, or a matrix with named columns, containing the formula
-variables. Supply complete observations; times and numeric covariates must be finite.
+variables. Model columns must contain complete observations. Supply finite numeric
+times at or after the first cut-point and finite values for numeric covariates.
+Numeric strings are accepted as times, as in \code{data_dropout}. Factor responses
+must be converted explicitly. Cluster labels may be factors.
 Characters use the first alphabetical level as reference; factors use the first
 observed level in their supplied level order. Unused levels are dropped, and
 ordered factors also use dummy contrasts. No separate intercept is fitted.}
@@ -83,6 +86,8 @@ for routine use. Its components are:
 \itemize{
 \item \code{formula}, \code{dataset}: the input formula and original columns used in the fit.
 \item \code{Regressors}, \code{NRegressors}: names and number of coefficients after categorical encoding.
+Duplicate labels receive numeric suffixes. \code{CovariateLevels} records the categorical
+level order used for prediction and contains NULL for numeric covariates.
 \item \code{ClusterVariable}, \code{ClusterCodes}, \code{NClusters}: the grouping column, cluster labels,
 and number of clusters.
 \item \code{TimeDomain}, \code{NIntervals}, \code{NObservations}: cut-points, number of intervals,

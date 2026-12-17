@@ -33,7 +33,10 @@ and administrative censoring as described in the Observation times and censoring
 section of \code{\link[=AdPaikModel]{AdPaikModel()}}.}
 
 \item{data}{A data frame, or a matrix with named columns, containing the formula
-variables. Supply complete observations; times and numeric covariates must be finite.
+variables. Model columns must contain complete observations. Supply finite numeric
+times at or after the first cut-point and finite values for numeric covariates.
+Numeric strings are accepted as times, as in \code{data_dropout}. Factor responses
+must be converted explicitly. Cluster labels may be factors.
 Characters use the first alphabetical level as reference; factors use the first
 observed level in their supplied level order. Unused levels are dropped, and
 ordered factors also use dummy contrasts. No separate intercept is fitted.}
@@ -43,7 +46,7 @@ ordered factors also use dummy contrasts. No separate intercept is fitted.}
 and excludes its right endpoint. The last cut-point is the common administrative
 censoring time; a response equal to or beyond it contributes exposure but no event.}
 
-\item{index_param_to_vary}{Position in the full parameter vector, ordered as
+\item{index_param_to_vary}{One-based integer position in the full parameter vector, ordered as
 baseline log-hazards, regression coefficients, \eqn{\mu_1}, \eqn{\nu}, then
 interval-specific \eqn{\gamma_k}. The block lengths are \eqn{(L,R,1,1,L)}.}
 
@@ -77,7 +80,7 @@ one-dimensional maximization.}
 \item{pch}{Plotting symbol.}
 }
 \value{
-An \code{AdPaik_1D} object containing \code{EstimatedParameter} and
+A list containing \code{EstimatedParameter} and
 \code{OptimizedLoglikelihood}, numeric vectors of length \code{n_iter}.
 Plots are produced as a side effect when \code{flag_plot = TRUE}.
 }

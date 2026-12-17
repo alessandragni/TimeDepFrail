@@ -12,7 +12,10 @@
 #' and administrative censoring as described in the Observation times and censoring
 #' section of [AdPaikModel()].
 #' @param data A data frame, or a matrix with named columns, containing the formula
-#' variables. Supply complete observations; times and numeric covariates must be finite.
+#' variables. Model columns must contain complete observations. Supply finite numeric
+#' times at or after the first cut-point and finite values for numeric covariates.
+#' Numeric strings are accepted as times, as in `data_dropout`. Factor responses
+#' must be converted explicitly. Cluster labels may be factors.
 #' Characters use the first alphabetical level as reference; factors use the first
 #' observed level in their supplied level order. Unused levels are dropped, and
 #' ordered factors also use dummy contrasts. No separate intercept is fitted.
@@ -108,6 +111,8 @@
 #' for routine use. Its components are:
 #' * `formula`, `dataset`: the input formula and original columns used in the fit.
 #' * `Regressors`, `NRegressors`: names and number of coefficients after categorical encoding.
+#'   Duplicate labels receive numeric suffixes. `CovariateLevels` records the categorical
+#'   level order used for prediction and contains NULL for numeric covariates.
 #' * `ClusterVariable`, `ClusterCodes`, `NClusters`: the grouping column, cluster labels,
 #'   and number of clusters.
 #' * `TimeDomain`, `NIntervals`, `NObservations`: cut-points, number of intervals,
@@ -197,43 +202,14 @@ AdPaikModel <- function(formula, data, time_axis,
   if (length(n_cores) != 1L || !is.finite(n_cores) || n_cores < 1 || n_cores != round(n_cores))
     stop("'n_cores' must be a positive integer.")
 
-  # Check time_axis vector
-  check.time_axis(time_axis)
-  
-  # Check elements of the dataset
-  check.dataset(data)
-  
-  # Check variables of formula are contained in dataset
-  check.formula_terms(formula, data)
-  
-  # Extract elements of the formula object
-  formula_variables <- all.vars(formula)
-  
-  # Extract position of cluster
-  special <- c("cluster")
-  terms_object <- terms(formula, specials = special, data = data)
-  cluster_index <- attr(terms_object, "specials")$cluster
-  parts <- formula_parts(formula, data)
-  cluster_name <- parts$cluster
-  
-  # Extract response (time_to_event)
-  response <- parts$response
-  
-  # Extract covariates
-  covariates <- parts$covariates
-  
-  # Create variables of the right structure: time_to_event, centre, dataset
-  time_to_event <- as.numeric(data[,response])
-  n_individuals <- length(time_to_event)
-  
-  centre <- data[,cluster_name]
+  model <- adpaik_model_data(formula, data, time_axis)
+  dataset <- model$design
+  time_to_event <- model$time
+  centre <- model$centre
   centre_codes <- levels(factor(centre))
   n_centres <- length(centre_codes)
-  
-  # Use the same categorical contrasts for fitting, slices and prediction.
-  dataset <- adpaik_design_matrix(data, covariates)
   new_covariates <- colnames(dataset)
-  
+
   # Extract information about n_regressors (R), n_intervals (L), n_individuals,
   # n_groups (N), n_params (P), n_run
   n_individuals <- dim(dataset)[1]
@@ -365,10 +341,10 @@ AdPaikModel <- function(formula, data, time_axis,
   
   # Object to return
   return_list <- list("formula" = formula,
-                      "dataset" = data[, formula_variables, drop = FALSE],
+                      "dataset" = model$data,
                       "Regressors" = new_covariates,
                       "NRegressors" = n_regressors,
-                      "ClusterVariable" = cluster_name,
+                      "ClusterVariable" = model$cluster_name,
                       "NClusters" = n_centres,
                       "ClusterCodes" = centre_codes,
                       "TimeDomain" = time_axis,
@@ -391,7 +367,8 @@ AdPaikModel <- function(formula, data, time_axis,
                       "PosteriorFrailtyCI" = post_frailty_CI,
                       "ParameterInference" = parameter_inference,
                       "GradientCheck" = first_order_check,
-                      "Starts" = starts)
+                      "Starts" = starts,
+                      "CovariateLevels" = model$covariate_levels)
   class(return_list) <- "AdPaik"
   
   # Return list of results
@@ -400,6 +377,33 @@ AdPaikModel <- function(formula, data, time_axis,
 
 
 #-------------------------------------------------------------------------------
+# Shared input contract for the full fit and the one-dimensional likelihood.
+adpaik_model_data <- function(formula, data, time_axis) {
+  check.time_axis(time_axis)
+  if (!(is.data.frame(data) || is.matrix(data)) || is.null(colnames(data)) || !nrow(data))
+    stop("'data' must be a non-empty data frame or matrix with named columns.")
+  if (is.data.frame(data)) data <- as.data.frame(data, optional = TRUE)
+  parts <- check.formula_terms(formula, data)
+  columns <- unique(c(parts$response, parts$covariates, parts$cluster))
+  columns <- union(intersect(all.vars(formula), columns), columns)
+  model_data <- data[, columns, drop = FALSE]
+  data <- as.data.frame(model_data, optional = TRUE, stringsAsFactors = FALSE)
+  check.dataset(data)
+  time <- data[[parts$response]]
+  if (is.character(time)) time <- suppressWarnings(as.numeric(time))
+  if (!is.numeric(time) || any(!is.finite(time)))
+    stop("The response must contain finite numeric times or their character representations.")
+  if (any(time < time_axis[1L]))
+    stop("Every response time must be at or after the first cut-point.")
+  centre <- data[[parts$cluster]]
+  check.centre(centre)
+  covariate_levels <- adpaik_covariate_levels(data, parts$covariates)
+  design <- adpaik_design_matrix(data, covariate_levels)
+  colnames(design) <- make.unique(colnames(design))
+  list(data = model_data, time = time, centre = centre, cluster_name = parts$cluster,
+       design = design, covariate_levels = covariate_levels)
+}
+
 #' @title
 #' Coordinate Ascent of the 'Adapted Paik et al.'s Model' Log-Likelihood
 #'
@@ -504,12 +508,9 @@ AdPaik_coordinate_ascent <- function(params, params_range_min, params_range_max,
       stop("NaN value for the optimal log-likelihood value.")
     
     # Print previous values of the log-likelihood function
-    if(print_previous_ll_values[1]){
-      n_previous <- print_previous_ll_values[2]
-      if(r < n_previous)
-        if (verbose) message(paste(" Global log-likelihood: ", global_optimal_loglikelihood[1:r]))
-      else
-        if (verbose) message(paste(" Global log-likelihood: ", global_optimal_loglikelihood[(r - n_previous + 1):r]))
+    if (verbose && print_previous_ll_values[1]) {
+      first <- max(1L, r - print_previous_ll_values[2] + 1L)
+      message(" Global log-likelihood: ", paste(global_optimal_loglikelihood[first:r], collapse = ", "))
     }
     
     # Update conditions in while loop
@@ -879,7 +880,7 @@ ll_AdPaik_centre_eval <- function(params, dataset, dropout_matrix, e_matrix){
 #' parameter returned by the multidimensional search.
 #'
 #' @inheritParams AdPaikModel
-#' @param index_param_to_vary Position in the full parameter vector, ordered as
+#' @param index_param_to_vary One-based integer position in the full parameter vector, ordered as
 #' baseline log-hazards, regression coefficients, \eqn{\mu_1}, \eqn{\nu}, then
 #' interval-specific \eqn{\gamma_k}. The block lengths are \eqn{(L,R,1,1,L)}.
 #' @param flag_optimal_params Logical. Hold the other parameters at `optimal_params`
@@ -893,7 +894,7 @@ ll_AdPaik_centre_eval <- function(params, dataset, dropout_matrix, e_matrix){
 #' @param color_bg,color_max_bg Point fill colors for the slice and its selected maximum.
 #' @param pch Plotting symbol.
 #'
-#' @return An `AdPaik_1D` object containing `EstimatedParameter` and
+#' @return A list containing `EstimatedParameter` and
 #' `OptimizedLoglikelihood`, numeric vectors of length `n_iter`.
 #' Plots are produced as a side effect when `flag_plot = TRUE`.
 #'
@@ -949,46 +950,12 @@ AdPaik_1D <- function(formula, data, time_axis,
   if(missing(categories_range_max))
     stop("At least one input variable is missing, with no default.")
   
-  # Check time_axis vector
-  check.time_axis(time_axis)
-  
-  # Check elements of the dataset
-  check.dataset(data)
-  
-  # Check variables of formula are contained in dataset
-  check.formula_terms(formula, data)
-  
-  # Check either the optimal parameters are provided or they must be simulated
   check.flag_optimal_params(optimal_params, flag_optimal_params)
-  
-  # Extract elements of the formula object
-  formula_variables <- all.vars(formula)
-  
-  # Extract position of cluster
-  special <- c("cluster")
-  terms_object <- terms(formula, specials = special, data = data)
-  cluster_index <- attr(terms_object, "specials")$cluster
-  parts <- formula_parts(formula, data)
-  cluster_name <- parts$cluster
-  
-  # Extract response (time_to_event)
-  response <- parts$response
-  
-  # Extract covariates
-  covariates <- parts$covariates
-  
-  # Create variables of the right structure: time_to_event, centre, dataset
-  time_to_event <- as.numeric(data[,response])
-  n_individuals <- length(time_to_event)
-  
-  centre <- data[,cluster_name]
-  centre_codes <- levels(factor(centre))
-  n_centres <- length(centre_codes)
-  
-  # Use the same categorical contrasts for fitting, slices and prediction.
-  dataset <- adpaik_design_matrix(data, covariates)
-  new_covariates <- colnames(dataset)
-  
+  model <- adpaik_model_data(formula, data, time_axis)
+  dataset <- model$design
+  time_to_event <- model$time
+  centre <- model$centre
+
   # Extract information about n_regressors (R), n_intervals (L), n_individuals,
   # n_groups (N), n_params (P), n_run
   n_individuals <- dim(dataset)[1]
