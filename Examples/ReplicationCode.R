@@ -78,7 +78,7 @@ formula(result)
 
 # Estimated regressors
 coef(result)
-coefseAdPaik(result)   # conditional on gamma_1, gamma_4, gamma_9, gamma_10 fixed at their bounds
+coefseAdPaik(result)   # conditional on gamma_1, gamma_4, gamma_9 fixed at their bounds
 confint(result)
 
 # First-order optimality check (also printed by summary() and print())
@@ -270,7 +270,7 @@ dev.off()
 
 
 
-#### APPENDIX E ####
+#### Appendix A.1 ####
 
 data("data_dropout")
 
