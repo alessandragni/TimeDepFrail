@@ -18,15 +18,17 @@ Defaults to NULL, and all parameters are considered. Changing it is not supporte
 \item{...}{Additional arguments to be passed to other methods.}
 }
 \value{
-A named list containing the categories of the standard errors for the optimal parameters.
+A numeric matrix with one row per regression coefficient and two columns
+with the lower and upper confidence limits.
 }
 \description{
 Extracts the confidence intervals for \eqn{\boldsymbol{\beta}} obtained with the
 time-dependent frailty model proposed in the 'Adapted Paik et al.' framework.
 }
 \details{
-The \code{confint.AdPaik} function extracts the standard errors for the beta coefficients from the
-\code{ParametersCI} field in \code{object}.
+The \code{confint.AdPaik} function computes Wald confidence intervals for the regression
+coefficients at the requested level, from the estimates and the standard errors stored
+in \code{object}.
 
 The function validates the structure of \code{object} and ensures compatibility
 with the expected model output. It throws an error if the object is malformed or

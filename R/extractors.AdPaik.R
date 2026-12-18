@@ -68,7 +68,7 @@ extractAIC.AdPaik <- function(fit, scale = NULL, k = 2, ...) {
 #' with the expected model output. It throws an error if the object is malformed or 
 #' inconsistent.
 #'
-#' @return A named list containing the coefficients.
+#' @return A named numeric vector with the estimated regression coefficients.
 #' 
 #' @export
 #'
@@ -131,14 +131,16 @@ coef.AdPaik <- function (object, ...){
 #' @param ... Additional arguments to be passed to other methods.
 #'
 #' @details
-#' The `confint.AdPaik` function extracts the standard errors for the beta coefficients from the 
-#' `ParametersCI` field in `object`. 
+#' The `confint.AdPaik` function computes Wald confidence intervals for the regression
+#' coefficients at the requested level, from the estimates and the standard errors stored
+#' in `object`.
 #'
-#' The function validates the structure of `object` and ensures compatibility 
-#' with the expected model output. It throws an error if the object is malformed or 
+#' The function validates the structure of `object` and ensures compatibility
+#' with the expected model output. It throws an error if the object is malformed or
 #' inconsistent.
 #'
-#' @return A named list containing the categories of the standard errors for the optimal parameters.
+#' @return A numeric matrix with one row per regression coefficient and two columns
+#' with the lower and upper confidence limits.
 #' @export
 #'
 #' @examples

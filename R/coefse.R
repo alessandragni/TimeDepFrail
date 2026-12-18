@@ -10,14 +10,14 @@
 #' (`AdPaikModel`). This object contains all the optimal parameter estimates.
 #'
 #' @details
-#' The `se.coef` function extracts the standard errors for the estimated parameters from the 
-#' `StandardErrorParameters` field in `object`. 
+#' The `coefseAdPaik` function extracts the standard errors of the regression coefficients
+#' from the `StandardErrorParameters` field in `object`.
 #'
-#' The function validates the structure of `object` and ensures compatibility 
-#' with the expected model output. It throws an error if the object is malformed or 
+#' The function validates the structure of `object` and ensures compatibility
+#' with the expected model output. It throws an error if the object is malformed or
 #' inconsistent.
 #'
-#' @return A named list containing the categories of the standard errors for the optimal parameters.
+#' @return A named numeric vector with the standard errors of the regression coefficients.
 #' @export
 #'
 #' @examples

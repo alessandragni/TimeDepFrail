@@ -11,15 +11,15 @@ coefseAdPaik(object)
 (\code{AdPaikModel}). This object contains all the optimal parameter estimates.}
 }
 \value{
-A named list containing the categories of the standard errors for the optimal parameters.
+A named numeric vector with the standard errors of the regression coefficients.
 }
 \description{
 Extracts the standard errors for \eqn{\boldsymbol{\beta}} obtained with the
 time-dependent frailty model proposed in the 'Adapted Paik et al.' framework.
 }
 \details{
-The \code{se.coef} function extracts the standard errors for the estimated parameters from the
-\code{StandardErrorParameters} field in \code{object}.
+The \code{coefseAdPaik} function extracts the standard errors of the regression coefficients
+from the \code{StandardErrorParameters} field in \code{object}.
 
 The function validates the structure of \code{object} and ensures compatibility
 with the expected model output. It throws an error if the object is malformed or

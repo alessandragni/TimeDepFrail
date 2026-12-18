@@ -13,7 +13,7 @@
 \item{...}{Additional arguments (ignored).}
 }
 \value{
-A named list containing the coefficients.
+A named numeric vector with the estimated regression coefficients.
 }
 \description{
 Extracts the optimal \eqn{\boldsymbol{\beta}} obtained with the
