@@ -69,12 +69,14 @@ Defaults to NULL, and all parameters are considered. Changing it is not supporte
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list containing the categories of the standard errors for the optimal parameters.</p>
+    <p>A numeric matrix with one row per regression coefficient and two columns
+with the lower and upper confidence limits.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The <code>confint.AdPaik</code> function extracts the standard errors for the beta coefficients from the
-<code>ParametersCI</code> field in <code>object</code>.</p>
+    <p>The <code>confint.AdPaik</code> function computes Wald confidence intervals for the regression
+coefficients at the requested level, from the estimates and the standard errors stored
+in <code>object</code>.</p>
 <p>The function validates the structure of <code>object</code> and ensures compatibility
 with the expected model output. It throws an error if the object is malformed or
 inconsistent.</p>

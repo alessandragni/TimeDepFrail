@@ -62,7 +62,7 @@ result <- AdPaikModel(formula, data_small, time_axis,
 #> Warning: Parameter standard errors and Wald intervals are conditional on parameters at or near an optimization boundary (parameter indices: 8, 9, 10). These parameters are treated as known and have NA standard errors; the reported uncertainty ignores their estimation.
 
 bas_hazard(result)
-#> [1] 0.070840231 0.009762025 0.005266476
+#> [1] 0.070840232 0.009762025 0.005266476
 bas_hazard(result, normalize = TRUE)
 #> [1] 0.58754754 0.08096605 0.04368005
 # }

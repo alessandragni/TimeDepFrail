@@ -25,7 +25,7 @@ coef(object, ...)
 
 ## Value
 
-A named list containing the coefficients.
+A named numeric vector with the estimated regression coefficients.
 
 ## Details
 

@@ -55,12 +55,12 @@ time-dependent frailty model proposed in the 'Adapted Paik et al.' framework.</p
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list containing the categories of the standard errors for the optimal parameters.</p>
+    <p>A named numeric vector with the standard errors of the regression coefficients.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The <code>se.coef</code> function extracts the standard errors for the estimated parameters from the
-<code>StandardErrorParameters</code> field in <code>object</code>.</p>
+    <p>The <code>coefseAdPaik</code> function extracts the standard errors of the regression coefficients
+from the <code>StandardErrorParameters</code> field in <code>object</code>.</p>
 <p>The function validates the structure of <code>object</code> and ensures compatibility
 with the expected model output. It throws an error if the object is malformed or
 inconsistent.</p>

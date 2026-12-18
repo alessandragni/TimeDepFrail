@@ -36,13 +36,14 @@ confint(object, parm = NULL, level = 0.95, ...)
 
 ## Value
 
-A named list containing the categories of the standard errors for the
-optimal parameters.
+A numeric matrix with one row per regression coefficient and two columns
+with the lower and upper confidence limits.
 
 ## Details
 
-The `confint.AdPaik` function extracts the standard errors for the beta
-coefficients from the `ParametersCI` field in `object`.
+The `confint.AdPaik` function computes Wald confidence intervals for the
+regression coefficients at the requested level, from the estimates and
+the standard errors stored in `object`.
 
 The function validates the structure of `object` and ensures
 compatibility with the expected model output. It throws an error if the

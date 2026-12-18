@@ -20,13 +20,14 @@ coefseAdPaik(object)
 
 ## Value
 
-A named list containing the categories of the standard errors for the
-optimal parameters.
+A named numeric vector with the standard errors of the regression
+coefficients.
 
 ## Details
 
-The `se.coef` function extracts the standard errors for the estimated
-parameters from the `StandardErrorParameters` field in `object`.
+The `coefseAdPaik` function extracts the standard errors of the
+regression coefficients from the `StandardErrorParameters` field in
+`object`.
 
 The function validates the structure of `object` and ensures
 compatibility with the expected model output. It throws an error if the
